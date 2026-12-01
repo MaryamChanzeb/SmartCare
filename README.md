@@ -13,7 +13,7 @@ Each clinic role works through its own dashboard:
 | Doctor | Live patient queue, consultation with full visit history, prescriptions |
 | Patient | Book appointments, view health record, print prescriptions, view bills |
 
-**Team DevSphere – BSE-5B:** Maryam Chanzeb (09-131242-044), Zahra Latif (09-131242-092)
+
 
 ## Tech stack
 
