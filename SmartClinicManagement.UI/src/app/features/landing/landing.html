@@ -1,0 +1,299 @@
+<div class="lp">
+
+  <!-- ===================== NAV ===================== -->
+  <header class="lp-nav" [class.is-scrolled]="scrolled">
+    <div class="lp-container lp-nav__inner">
+      <a class="lp-brand" routerLink="/">
+        <span class="lp-brand__mark"><i class="bi bi-heart-pulse-fill"></i></span>
+        <span class="lp-brand__name">Smart<span>Care</span></span>
+      </a>
+
+      <nav class="lp-nav__links" [class.is-open]="mobileNav">
+        <a (click)="scrollTo('journey')">How it works</a>
+        <a (click)="scrollTo('roles')">For your team</a>
+        <a (click)="scrollTo('features')">Features</a>
+        <a (click)="scrollTo('faq')">FAQ</a>
+      </nav>
+
+      <div class="lp-nav__cta">
+        <ng-container *ngIf="!isLoggedIn">
+          <a routerLink="/login" class="btn btn-sm btn-secondary d-none d-sm-inline-flex">Sign in</a>
+          <a routerLink="/register" class="btn btn-sm btn-primary">Get started <i class="bi bi-arrow-right"></i></a>
+        </ng-container>
+        <a *ngIf="isLoggedIn" routerLink="/dashboard" class="btn btn-sm btn-primary">
+          Open dashboard <i class="bi bi-arrow-right"></i>
+        </a>
+        <button type="button" class="lp-burger d-md-none" (click)="mobileNav = !mobileNav" aria-label="Menu">
+          <i class="bi" [ngClass]="mobileNav ? 'bi-x-lg' : 'bi-list'"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== HERO ===================== -->
+  <section class="lp-hero">
+    <div class="lp-hero__bg" aria-hidden="true">
+      <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+      <div class="grid-fade"></div>
+    </div>
+
+    <div class="lp-container lp-hero__inner">
+      <div class="lp-hero__copy">
+        <span class="lp-eyebrow sc-animate-in">
+          <span class="pulse"></span> One connected patient journey
+        </span>
+
+        <h1 class="sc-animate-in" style="animation-delay:.05s">
+          From front desk to final payment —
+          <span class="grad">one clinic, one record.</span>
+        </h1>
+
+        <p class="lead sc-animate-in" style="animation-delay:.1s">
+          SmartCare links registration, appointments, check-in, consultation, prescriptions,
+          billing and payments, so every step uses the data from the one before. No re-typing,
+          no lost notes, no disconnected registers.
+        </p>
+
+        <div class="lp-hero__ctas sc-animate-in" style="animation-delay:.15s">
+          <button class="btn btn-primary btn-lg" (click)="primaryCta()">
+            <ng-container *ngIf="!isLoggedIn">Sign in to your clinic</ng-container>
+            <ng-container *ngIf="isLoggedIn">Go to my {{ role }} dashboard</ng-container>
+            <i class="bi bi-arrow-right"></i>
+          </button>
+          <button class="btn btn-secondary btn-lg" (click)="scrollTo('journey')">
+            <i class="bi bi-play-circle"></i> See the workflow
+          </button>
+        </div>
+
+        <ul class="lp-hero__trust sc-animate-in" style="animation-delay:.2s">
+          <li><i class="bi bi-shield-check"></i> Role-based access</li>
+          <li><i class="bi bi-calendar2-x"></i> No double bookings</li>
+          <li><i class="bi bi-wallet2"></i> Partial payments</li>
+        </ul>
+      </div>
+
+      <!-- Interactive product preview -->
+      <div class="lp-hero__visual sc-animate-in" style="animation-delay:.15s"
+           #heroVisual (mousemove)="onHeroMove($event, heroVisual)" (mouseleave)="resetTilt()">
+        <div class="preview" [style.transform]="'perspective(1100px) rotateX(' + tiltX + 'deg) rotateY(' + tiltY + 'deg)'">
+          <div class="preview__bar">
+            <span class="dots"><i></i><i></i><i></i></span>
+            <span class="preview__url"><i class="bi bi-lock-fill"></i> smartcare / doctor / queue</span>
+            <span class="preview__demo">Demo data</span>
+          </div>
+
+          <div class="preview__body">
+            <div class="preview__stats">
+              <div class="pstat"><span>Waiting</span><strong>{{ (previewQueue | slice:0:3).length }}</strong></div>
+              <div class="pstat teal"><span>Seen today</span><strong>12</strong></div>
+              <div class="pstat sky"><span>Next slot</span><strong>11:00</strong></div>
+            </div>
+
+            <div class="preview__title">Today's queue <span class="live"><i></i> live</span></div>
+
+            <div class="preview__row" *ngFor="let p of previewQueue">
+              <span class="pav">{{ p.name[0] }}</span>
+              <div class="pinfo">
+                <strong>{{ p.name }}</strong>
+                <small>{{ p.time }} · {{ p.visits }} previous visit{{ p.visits === 1 ? '' : 's' }}</small>
+              </div>
+              <sc-status [status]="p.status"></sc-status>
+            </div>
+          </div>
+        </div>
+
+        <!-- Floating cards -->
+        <div class="float-card fc-1">
+          <span class="fc-icon green"><i class="bi bi-check2-circle"></i></span>
+          <div><strong>Bill generated</strong><small>Consultation + CBC test</small></div>
+        </div>
+        <div class="float-card fc-2">
+          <span class="fc-icon violet"><i class="bi bi-capsule"></i></span>
+          <div><strong>Prescription linked</strong><small>to Visit 4</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== JOURNEY ===================== -->
+  <section class="lp-section" id="journey">
+    <div class="lp-container">
+      <div class="lp-head" data-reveal>
+        <span class="lp-kicker">How it works</span>
+        <h2>Every stage builds on the last</h2>
+        <p>Follow a patient through a visit. Click any stage — or let it play.</p>
+      </div>
+
+      <div class="journey" data-reveal>
+        <div class="journey__rail">
+          <div class="journey__progress" [style.width.%]="progressPct"></div>
+          <button type="button" *ngFor="let s of steps; let i = index"
+                  class="journey__node" [class.is-done]="i < activeStep" [class.is-active]="i === activeStep"
+                  (click)="selectStep(i)" [attr.aria-label]="s.title">
+            <i class="bi" [ngClass]="i < activeStep ? 'bi-check-lg' : s.icon"></i>
+            <span>{{ s.title }}</span>
+          </button>
+        </div>
+
+        <div class="journey__panel">
+          <ng-container *ngFor="let s of steps; let i = index">
+            <div class="journey__card" *ngIf="i === activeStep">
+              <div class="journey__icon"><i class="bi" [ngClass]="s.icon"></i></div>
+              <div class="journey__content">
+                <div class="journey__meta">Step {{ i + 1 }} of {{ steps.length }} · <span>{{ s.role }}</span></div>
+                <h3>{{ s.title }}</h3>
+                <p>{{ s.text }}</p>
+                <ul>
+                  <li *ngFor="let d of s.detail"><i class="bi bi-check2"></i>{{ d }}</li>
+                </ul>
+              </div>
+            </div>
+          </ng-container>
+          <button type="button" class="journey__play" (click)="toggleAutoplay()">
+            <i class="bi" [ngClass]="autoplay ? 'bi-pause-fill' : 'bi-play-fill'"></i>
+            {{ autoplay ? 'Pause' : 'Play' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ROLES ===================== -->
+  <section class="lp-section lp-section--tint" id="roles">
+    <div class="lp-container">
+      <div class="lp-head" data-reveal>
+        <span class="lp-kicker">For your team</span>
+        <h2>A dashboard for every role</h2>
+        <p>Not one admin screen for everything — each person gets the tools for their part of the visit.</p>
+      </div>
+
+      <div class="roles" data-reveal>
+        <div class="roles__tabs" role="tablist">
+          <button type="button" *ngFor="let r of roles; let i = index" role="tab"
+                  [class.is-active]="i === activeRole" (click)="activeRole = i" [attr.aria-selected]="i === activeRole">
+            <i class="bi" [ngClass]="r.icon"></i> {{ r.role }}
+          </button>
+        </div>
+
+        <ng-container *ngFor="let r of roles; let i = index">
+          <div class="roles__panel" *ngIf="i === activeRole">
+            <h3>{{ r.headline }}</h3>
+            <div class="roles__grid sc-stagger">
+              <div class="role-card" *ngFor="let p of r.points">
+                <span class="role-card__icon"><i class="bi" [ngClass]="p.icon"></i></span>
+                <strong>{{ p.title }}</strong>
+                <p>{{ p.text }}</p>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FEATURES (bento) ===================== -->
+  <section class="lp-section" id="features">
+    <div class="lp-container">
+      <div class="lp-head" data-reveal>
+        <span class="lp-kicker">Features</span>
+        <h2>Built around how a clinic actually works</h2>
+      </div>
+
+      <div class="bento">
+        <article class="bento__item b-wide" data-reveal>
+          <div class="bento__text">
+            <span class="b-icon teal"><i class="bi bi-diagram-3"></i></span>
+            <h3>State-driven workflow</h3>
+            <p>Appointments move Booked → Confirmed → Checked-In → Completed, or Cancelled. Bills move Generated → Pending → Paid, or through Partially Paid. Invalid jumps are rejected by the server.</p>
+          </div>
+          <div class="states">
+            <sc-status status="Scheduled"></sc-status><i class="bi bi-arrow-right"></i>
+            <sc-status status="Confirmed"></sc-status><i class="bi bi-arrow-right"></i>
+            <sc-status status="CheckedIn"></sc-status><i class="bi bi-arrow-right"></i>
+            <sc-status status="Completed"></sc-status>
+          </div>
+        </article>
+
+        <article class="bento__item" data-reveal>
+          <span class="b-icon sky"><i class="bi bi-grid-3x3-gap"></i></span>
+          <h3>Time-slot booking</h3>
+          <p>Open slots come from clinic hours and the doctor's existing bookings.</p>
+          <div class="mini-slots">
+            <span>09:00</span><span class="off">09:30</span><span class="on">10:00</span><span>10:30</span><span class="off">11:00</span><span>11:30</span>
+          </div>
+        </article>
+
+        <article class="bento__item" data-reveal>
+          <span class="b-icon violet"><i class="bi bi-clock-history"></i></span>
+          <h3>Visit-by-visit history</h3>
+          <p>Visit 1, Visit 2 … current visit, each with its diagnosis and prescription.</p>
+        </article>
+
+        <article class="bento__item" data-reveal>
+          <span class="b-icon amber"><i class="bi bi-receipt-cutoff"></i></span>
+          <h3>Bills from the consultation</h3>
+          <p>The doctor's fee plus any services becomes the bill automatically.</p>
+        </article>
+
+        <article class="bento__item" data-reveal>
+          <span class="b-icon rose"><i class="bi bi-shield-lock"></i></span>
+          <h3>Private by default</h3>
+          <p>JWT sign-in with server-side checks on every record a role can reach.</p>
+        </article>
+
+        <article class="bento__item b-full" data-reveal>
+          <span class="b-icon emerald"><i class="bi bi-envelope-check"></i></span>
+          <h3>Email confirmations</h3>
+          <p>Bookings, confirmations, cancellations, bills and receipts.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FAQ ===================== -->
+  <section class="lp-section lp-section--tint" id="faq">
+    <div class="lp-container lp-faq">
+      <div class="lp-head" data-reveal>
+        <span class="lp-kicker">FAQ</span>
+        <h2>Questions, answered</h2>
+      </div>
+
+      <div class="faq" data-reveal>
+        <div class="faq__item" *ngFor="let f of faqs; let i = index" [class.is-open]="f.open">
+          <button type="button" (click)="toggleFaq(i)" [attr.aria-expanded]="f.open">
+            {{ f.q }} <i class="bi bi-plus-lg"></i>
+          </button>
+          <div class="faq__answer"><p>{{ f.a }}</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CTA ===================== -->
+  <section class="lp-section">
+    <div class="lp-container">
+      <div class="cta" data-reveal>
+        <div>
+          <h2>Ready to run the whole visit in one place?</h2>
+          <p>Sign in with your clinic account, or create a patient account to book your first appointment.</p>
+        </div>
+        <div class="cta__actions">
+          <button class="btn btn-lg cta__primary" (click)="primaryCta()">
+            {{ isLoggedIn ? 'Open dashboard' : 'Sign in' }} <i class="bi bi-arrow-right"></i>
+          </button>
+          <a *ngIf="!isLoggedIn" routerLink="/register" class="btn btn-lg cta__ghost">Create patient account</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="lp-footer">
+    <div class="lp-container lp-footer__inner">
+      <a class="lp-brand small" routerLink="/">
+        <span class="lp-brand__mark"><i class="bi bi-heart-pulse-fill"></i></span><span class="lp-brand__name">Smart<span>Care</span></span>
+      </a>
+      <span>Clinic operations &amp; patient care platform · © 2026 Team DevSphere</span>
+    </div>
+  </footer>
+
+</div>

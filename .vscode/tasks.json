@@ -1,0 +1,145 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Create and populate root solution",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-Command",
+				"dotnet new sln --name SmartCare --format sln; if ($LASTEXITCODE -eq 0) { dotnet sln .\\SmartCare.sln add .\\SmartClinicManagement.API\\SmartClinicManagement.API.csproj .\\SmartClinicManagement.Application\\SmartClinicManagement.Application.csproj .\\SmartClinicManagement.Domain\\SmartClinicManagement.Domain.csproj .\\SmartClinicManagement.Infrastructure\\SmartClinicManagement.Infrastructure.csproj .\\SmartClinicManagement.Persistence\\SmartClinicManagement.Persistence.csproj }"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Build SmartCare API",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"SmartClinicManagement.API\\SmartClinicManagement.API.csproj"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$msCompile"
+			],
+			"group": "build"
+		},
+		{
+			"label": "Build SmartCare API (isolated artifacts)",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"SmartClinicManagement.API\\SmartClinicManagement.API.csproj",
+				"--artifacts-path",
+				"C:\\Users\\User\\AppData\\Local\\SmartCare\\artifacts"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$msCompile"
+			],
+			"group": "build"
+		},
+		{
+			"label": "Run SmartCare API (isolated artifacts)",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"run",
+				"--project",
+				"SmartClinicManagement.API\\SmartClinicManagement.API.csproj",
+				"--artifacts-path",
+				"C:\\Users\\User\\AppData\\Local\\SmartCare\\artifacts",
+				"--launch-profile",
+				"http"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run SmartCare API (HTTPS, isolated artifacts)",
+			"type": "shell",
+			"command": "dotnet",
+			"args": [
+				"run",
+				"--project",
+				"SmartClinicManagement.API\\SmartClinicManagement.API.csproj",
+				"--artifacts-path",
+				"C:\\Users\\User\\AppData\\Local\\SmartCare\\artifacts",
+				"--launch-profile",
+				"https"
+			],
+			"isBackground": true,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Prepare SmartCare repository files",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-Command",
+				"$ErrorActionPreference='Stop'; $root='C:\\Users\\User\\Documents\\SmartCare'; $utf8=New-Object System.Text.UTF8Encoding($false); $solution=@'\n<Solution>\n  <Project Path=\"SmartClinicManagement.API/SmartClinicManagement.API.csproj\" />\n  <Project Path=\"SmartClinicManagement.Application/SmartClinicManagement.Application.csproj\" />\n  <Project Path=\"SmartClinicManagement.Domain/SmartClinicManagement.Domain.csproj\" />\n  <Project Path=\"SmartClinicManagement.Infrastructure/SmartClinicManagement.Infrastructure.csproj\" />\n  <Project Path=\"SmartClinicManagement.Persistence/SmartClinicManagement.Persistence.csproj\" />\n  <Project Path=\"SmartClinicManagement.UI/SmartClinicManagement.UI.esproj\">\n    <Build />\n    <Deploy />\n  </Project>\n</Solution>\n'@; $ignore=@'\n**/bin/\n**/obj/\n**/out/\n**/artifacts/\n**/node_modules/\n**/.angular/\n**/dist/\n**/.vs/\n**/coverage/\n*.user\n*.suo\n*.tmp\n*.zip\n**/appsettings.json\n**/appsettings.Development.json\n!**/appsettings.example.json\n'@; $readme=@'\n# SmartCare Clinic Management\n\nClean Architecture clinic-management application with an ASP.NET Core API and an Angular UI.\n\n## Projects\n\n- `SmartClinicManagement.Domain` — domain entities and core rules.\n- `SmartClinicManagement.Application` — application services, DTOs, and interfaces; depends on Domain.\n- `SmartClinicManagement.Persistence` — EF Core context, configurations, and migrations.\n- `SmartClinicManagement.Infrastructure` — repositories and service implementations.\n- `SmartClinicManagement.API` — ASP.NET Core API, authentication, DI, and HTTP endpoints.\n- `SmartClinicManagement.UI` — Angular single-page application.\n\nThe API composes Application, Infrastructure, and Persistence. The root `SmartCare.slnx` lists all projects. The frontend is an `.esproj`, so use npm for its commands.\n\n## Prerequisites\n\n- .NET 10 SDK\n- Node.js 24 and npm\n- A MySQL server reachable from this machine (default port 3306)\n\n## Configure local API settings\n\nDo not commit `appsettings.json` or credentials. Configure these values with .NET User Secrets from the repository root:\n\n```powershell\ndotnet user-secrets init --project .\\SmartClinicManagement.API\\SmartClinicManagement.API.csproj\ndotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"Server=localhost;Port=3306;Database=smartcare;User ID=<db-user>;Password=<db-password>\" --project .\\SmartClinicManagement.API\\SmartClinicManagement.API.csproj\ndotnet user-secrets set \"Jwt:Key\" \"<random-secret-at-least-32-characters>\" --project .\\SmartClinicManagement.API\\SmartClinicManagement.API.csproj\n```\n\nThe issuer and audience use the development values in `appsettings.json`. Set `Jwt:Issuer` and `Jwt:Audience` in User Secrets too if you do not have that local file. Email delivery needs `EmailSettings:SenderEmail`, `EmailSettings:SmtpServer`, `EmailSettings:Port`, `EmailSettings:Username`, `EmailSettings:Password`, and `EmailSettings:EnableSSL`; supply these only if using email features.\n\nThe appsettings files are intentionally excluded from Git because the existing local configuration contains credentials. Rotate any credentials that have previously been exposed.\n\n## Build and run the API\n\nThe workspace may report NuGet `.tmp` restore errors when multiple VS Code design-time builds share project `obj` folders. Redirect build artifacts to a per-user folder:\n\n```powershell\n$artifacts = Join-Path $env:LOCALAPPDATA 'SmartCare\\artifacts'\ndotnet build .\\SmartClinicManagement.API\\SmartClinicManagement.API.csproj --artifacts-path $artifacts\ndotnet run --project .\\SmartClinicManagement.API\\SmartClinicManagement.API.csproj --artifacts-path $artifacts --launch-profile https\n```\n\nThe HTTPS API listens at `https://localhost:7006` (HTTP redirects from `http://localhost:5285`). Open Swagger at `https://localhost:7006/swagger/index.html`. If the browser does not trust the development certificate, run `dotnet dev-certs https --trust` in an elevated/interactive terminal and approve the Windows prompt.\n\nIn VS Code, run **Build SmartCare API (isolated artifacts)** to build and **Run SmartCare API (HTTPS, isolated artifacts)** to start the API.\n\n## Install and run the Angular UI\n\nOpen a second terminal at the repository root:\n\n```powershell\ncd .\\SmartClinicManagement.UI\nnpm ci --legacy-peer-deps\nnpm start -- --host=localhost --port=50704 --prebundle=false\n```\n\nOpen `http://localhost:50704`. `--legacy-peer-deps` works around the current `ngx-toastr` peer range, which declares Angular 21 while this project uses Angular 22. `--prebundle=false` avoids stale Vite cache cleanup errors observed on this workspace. Keep both API and UI terminals running while using the app.\n\n## Tests and builds\n\nFrom the UI folder, `npm test -- --watch=false` runs Angular unit tests. `npm run build -- --configuration development` builds the frontend without the stricter production bundle budget. API build warnings currently include dependency advisories and nullable-reference warnings; the build succeeds.\n'@; [System.IO.File]::WriteAllText((Join-Path $root 'SmartCare.slnx'),$solution,$utf8); [System.IO.File]::WriteAllText((Join-Path $root '.gitignore'),$ignore,$utf8); [System.IO.File]::WriteAllText((Join-Path $root 'README.md'),$readme,$utf8); Write-Output 'Created SmartCare.slnx, root .gitignore, and README.md'"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Prepare SmartCare workspace files",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-File",
+				"C:\\Users\\User\\AppData\\Local\\Temp\\SmartCareBootstrap.ps1"
+			],
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect VS Code task workspace path",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"Write-Output ('location=' + (Get-Location).Path); Write-Output ('workspaceExists=' + (Test-Path 'C:\\Users\\User\\Documents\\SmartCare')); Write-Output ('currentUser=' + [Environment]::UserName); Get-ChildItem 'C:\\Users\\User\\Documents\\SmartCare' -Force | Select-Object -First 5 Name,Mode"
+			],
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify task working directory",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-Command",
+				"Get-Location; [Environment]::CurrentDirectory; Test-Path ."
+			],
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify workspace file access",
+			"type": "shell",
+			"command": "powershell.exe",
+			"args": [
+				"-NoProfile",
+				"-EncodedCommand",
+				"JABFAHIAcgBvAHIAQQBjAHQAaQBvAG4AUAByAGUAZgBlAHIAZQBuAGMAZQA9ACcAUwB0AG8AcAAnADsAIAAkAHAAPQBKAG8AaQBuAC0AUABhAHQAaAAgACgARwBlAHQALQBMAG8AYwBhAHQAaQBvAG4AKQAgACcALgB3AHIAaQB0AGUAcAByAG8AYgBlAC4AdABtAHAAJwA7ACAAWwBTAHkAcwB0AGUAbQAuAEkATwAuAEYAaQBsAGUAXQA6ADoAVwByAGkAdABlAEEAbABsAFQAZQB4AHQAKAAkAHAAIAAsACAAJwBvAGsAJwApADsAIAAkAHYAPQBbAFMAeQBzAHQAZQBtAC4ASQBPAC4ARgBpAGwAZQBdADoAOgBSAGUAYQBkAEEAbABsAFQAZQB4AHQAKAAkAHAAKQA7ACAAUgBlAG0AbwB2AGUALQBJAHQAZQBtACAALQBMAGkAdABlAHIAYQBsAFAAYQB0AGgAIAAkAHAAOwAgAE8AdQB0AHAAdQB0ACAAJwB3AG8AcgBrAHMAcABhAGMAZQAgAHcAcgBpAHQAZQAgAG8AawAnAA=="
+			],
+			"problemMatcher": []
+		}
+	]
+}

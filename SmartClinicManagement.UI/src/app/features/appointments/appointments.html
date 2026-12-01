@@ -1,0 +1,307 @@
+<div class="appointments-page">
+
+  <sc-page-header title="Appointments" icon="bi-calendar-check-fill"
+    [subtitle]="isPatientRole ? 'Book, track and cancel your visits' : isDoctorRole ? 'Your appointments and today\'s consultations' : 'Book, confirm, check in and reschedule clinic appointments'">
+
+    <a *ngIf="isReceptionistRole" routerLink="/check-in" class="btn btn-secondary">
+      <i class="bi bi-person-check"></i> Check-In Desk
+    </a>
+    <a *ngIf="isDoctorRole" routerLink="/queue" class="btn btn-secondary">
+      <i class="bi bi-person-lines-fill"></i> Patient Queue
+    </a>
+
+    <button class="btn btn-primary"
+            *ngIf="canBook"
+            (click)="openBookForm()">
+
+      <i class="bi bi-plus-lg"></i>
+
+      Book Appointment
+
+    </button>
+
+  </sc-page-header>
+
+  <!-- Status summary (click to filter) -->
+  <div class="status-strip sc-stagger" *ngIf="!loading && appointments.length">
+    <button type="button" *ngFor="let s of statusOptions.slice(1)" class="status-chip"
+            [class.is-active]="statusFilter === s.value"
+            (click)="statusFilter = statusFilter === s.value ? 'all' : s.value">
+      <sc-status [status]="s.value"></sc-status>
+      <strong>{{ countByStatus(s.value) }}</strong>
+    </button>
+  </div>
+
+
+  <!-- FORM -->
+
+  <div class="card form-card"
+       *ngIf="showForm">
+
+    <div class="card-header">
+
+      <h3>
+        {{ editingId ? 'Reschedule Appointment' : 'Book Appointment' }}
+      </h3>
+
+    </div>
+
+    <div class="card-body">
+
+      <form [formGroup]="appointmentForm"
+            (ngSubmit)="editingId ? saveReschedule() : bookAppointment()">
+
+        <div class="row">
+
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Doctor</label>
+            <select class="form-select" formControlName="doctorID">
+              <option [ngValue]="null">Select doctor</option>
+              <option *ngFor="let doctor of doctors" [ngValue]="doctor.doctorID">
+                {{ getDoctorName(doctor.doctorID) }} — {{ doctor.specialization }}
+              </option>
+            </select>
+            <div class="text-danger mt-1"
+                 *ngIf="appointmentForm.get('doctorID')?.touched && appointmentForm.get('doctorID')?.invalid">
+              Doctor is required.
+            </div>
+          </div>
+
+          <div class="col-md-6 mb-3" *ngIf="!isPatientRole">
+            <label class="form-label">Patient</label>
+            <select class="form-select" formControlName="patientID">
+              <option [ngValue]="null">Select patient</option>
+              <option *ngFor="let patient of patients" [ngValue]="patient.patientID">
+                {{ getPatientName(patient.patientID) }}
+              </option>
+            </select>
+            <div class="text-danger mt-1"
+                 *ngIf="appointmentForm.get('patientID')?.touched && appointmentForm.get('patientID')?.invalid">
+              Patient is required.
+            </div>
+          </div>
+
+          <div class="col-md-6 mb-3" *ngIf="isPatientRole">
+            <label class="form-label">Patient</label>
+            <input type="text" class="form-control" [value]="getPatientName(appointmentForm.value.patientID)" disabled>
+          </div>
+
+        </div>
+
+        <div class="row">
+
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Date</label>
+            <input type="date" class="form-control" formControlName="appointmentDate" [min]="minDate">
+            <div class="text-danger mt-1"
+                 *ngIf="appointmentForm.get('appointmentDate')?.touched && appointmentForm.get('appointmentDate')?.invalid">
+              Date is required.
+            </div>
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Time</label>
+            <input type="time" class="form-control" formControlName="appointmentTime"
+                   [readonly]="!manualTime && slots.length > 0">
+            <button type="button" class="btn btn-link btn-sm p-0 mt-1" *ngIf="slots.length"
+                    (click)="manualTime = !manualTime">
+              {{ manualTime ? 'Use slot picker' : 'Enter a time manually' }}
+            </button>
+            <div class="text-danger mt-1"
+                 *ngIf="appointmentForm.get('appointmentTime')?.touched && appointmentForm.get('appointmentTime')?.invalid">
+              Time is required.
+            </div>
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Type</label>
+            <input type="text" class="form-control" formControlName="appointmentType" placeholder="e.g. Consultation">
+          </div>
+
+        </div>
+
+        <!-- Available slots for the selected doctor + date -->
+        <div class="slot-panel mb-3">
+          <label class="form-label d-flex align-items-center gap-2">
+            <i class="bi bi-grid-3x3-gap text-primary"></i> Available time slots
+          </label>
+          <sc-slot-picker [slots]="slots" [loading]="slotsLoading"
+                          [selected]="appointmentForm.value.appointmentTime"
+                          (selectedChange)="pickSlot($event)"
+                          [emptyText]="appointmentForm.value.doctorID && appointmentForm.value.appointmentDate ? 'No open slots on this date — try another day.' : 'Pick a doctor and a date to see open slots.'">
+          </sc-slot-picker>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Notes</label>
+          <textarea class="form-control" rows="2" formControlName="notes" placeholder="Reason for visit / notes"></textarea>
+        </div>
+
+
+        <button type="submit" class="btn btn-primary me-2">
+          {{ editingId ? 'Save Changes' : 'Book' }}
+        </button>
+
+        <button type="button" class="btn btn-secondary" (click)="cancelForm()">
+          Cancel
+        </button>
+
+      </form>
+
+    </div>
+
+  </div>
+
+
+  <div class="alert alert-danger d-flex justify-content-between align-items-center"
+       *ngIf="errorMessage">
+    <span>{{ errorMessage }}</span>
+    <button type="button" class="btn-close" aria-label="Dismiss" (click)="errorMessage = ''"></button>
+  </div>
+
+
+  <div class="card appointments-card">
+
+    <div class="card-header list-header">
+      <h2>Appointment List</h2>
+      <span>Showing {{ filteredAppointments.length }} of {{ appointments.length }}</span>
+    </div>
+
+    <!-- Search & filters -->
+    <div class="list-toolbar">
+      <div class="list-toolbar__search">
+        <i class="bi bi-search"></i>
+        <input class="form-control" placeholder="Search doctor, patient or type…" [(ngModel)]="search" [ngModelOptions]="{ standalone: true }">
+      </div>
+      <select class="form-select" [(ngModel)]="statusFilter" [ngModelOptions]="{ standalone: true }">
+        <option *ngFor="let s of statusOptions" [value]="s.value">{{ s.label }}</option>
+      </select>
+      <select class="form-select" [(ngModel)]="dateFilter" [ngModelOptions]="{ standalone: true }">
+        <option value="all">Any date</option>
+        <option value="today">Today</option>
+        <option value="upcoming">Upcoming</option>
+        <option value="past">Past</option>
+      </select>
+      <button type="button" class="btn btn-sm btn-secondary" (click)="clearFilters()"
+              *ngIf="search || statusFilter !== 'all' || dateFilter !== 'all'">
+        <i class="bi bi-x-lg"></i> Clear
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="p-3">
+      <sc-skeleton [rows]="6"></sc-skeleton>
+    </div>
+
+    <!-- Table -->
+
+    <div *ngIf="!loading">
+
+      <div class="table-scroll">
+
+        <table class="table table-hover" *ngIf="filteredAppointments.length > 0">
+
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Doctor</th>
+              <th>Patient</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th *ngIf="showTypeColumn">Type</th>
+              <th>Status</th>
+              <th class="actions-col" *ngIf="showActionsColumn">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            <tr *ngFor="let appointment of filteredAppointments; let i = index">
+
+              <td class="text-muted">{{ i + 1 }}</td>
+
+              <td><span class="fw-semibold text-dark">{{ getDoctorName(appointment.doctorID) }}</span></td>
+
+              <td>{{ getPatientName(appointment.patientID) }}</td>
+
+              <td>{{ appointment.appointmentDate | date: 'EEE, d MMM y' }}</td>
+
+              <td><span class="time-chip">{{ appointment.appointmentTime?.substring(0, 5) }}</span></td>
+
+              <td *ngIf="showTypeColumn">{{ appointment.appointmentType || '—' }}</td>
+
+              <td>
+                <sc-status [status]="appointment.status"></sc-status>
+              </td>
+
+              <td class="actions-col" *ngIf="showActionsColumn">
+
+                <div class="action-buttons">
+
+                  <button class="btn btn-outline-primary btn-sm"
+                          *ngIf="canConfirm(appointment)"
+                          (click)="confirmAppointment(appointment)">
+                    <i class="bi bi-check2"></i> Confirm
+                  </button>
+
+                  <button class="btn btn-primary btn-sm"
+                          *ngIf="canCheckIn(appointment)"
+                          (click)="checkInAppointment(appointment)">
+                    <i class="bi bi-box-arrow-in-right"></i> Check-In
+                  </button>
+
+                  <button class="btn btn-primary btn-sm"
+                          *ngIf="canStartConsultation(appointment)"
+                          (click)="startConsultation(appointment)">
+                    <i class="bi bi-clipboard2-pulse"></i> Consult
+                  </button>
+
+                  <button class="btn btn-outline-success btn-sm"
+                          *ngIf="canComplete(appointment)"
+                          (click)="completeAppointment(appointment)">
+                    Complete
+                  </button>
+
+                  <button class="btn btn-outline-secondary btn-sm"
+                          *ngIf="canReschedule(appointment)"
+                          (click)="openRescheduleForm(appointment)">
+                    <i class="bi bi-calendar2-week"></i> Reschedule
+                  </button>
+
+                  <button class="btn btn-outline-danger btn-sm"
+                          *ngIf="canCancel(appointment)"
+                          (click)="cancelAppointment(appointment)">
+                    Cancel
+                  </button>
+
+                  <span class="no-actions" *ngIf="!canConfirm(appointment) && !canCheckIn(appointment) && !canComplete(appointment) && !canReschedule(appointment) && !canCancel(appointment)">
+                    &mdash;
+                  </span>
+
+                </div>
+
+              </td>
+
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <sc-empty-state *ngIf="appointments.length === 0" icon="bi-calendar2-x" title="No appointments yet"
+        [message]="canBook ? 'Book the first appointment to get started.' : 'Appointments will appear here once they are booked.'">
+        <button *ngIf="canBook" class="btn btn-primary btn-sm" (click)="openBookForm()"><i class="bi bi-plus-lg"></i> Book appointment</button>
+      </sc-empty-state>
+
+      <sc-empty-state *ngIf="appointments.length > 0 && filteredAppointments.length === 0" icon="bi-funnel"
+        title="No matches" message="No appointments match these filters.">
+        <button class="btn btn-secondary btn-sm" (click)="clearFilters()">Clear filters</button>
+      </sc-empty-state>
+
+    </div>
+
+  </div>
+
+</div>

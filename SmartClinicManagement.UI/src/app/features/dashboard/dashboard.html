@@ -1,0 +1,620 @@
+<div class="dashboard-page">
+
+  <div *ngIf="loading" class="dash-skeleton">
+    <div class="sc-skeleton" style="height:150px;border-radius:22px"></div>
+    <div class="row g-3 mt-1">
+      <div class="col-6 col-xl-3" *ngFor="let i of [1,2,3,4]"><div class="sc-skeleton" style="height:104px;border-radius:16px"></div></div>
+    </div>
+    <div class="sc-skeleton mt-3" style="height:260px;border-radius:16px"></div>
+  </div>
+
+  <div *ngIf="!loading && errorMessage" class="error-state">
+    {{ errorMessage }}
+  </div>
+
+
+  <!-- ============ WELCOME BANNER (all roles) ============ -->
+  <section class="hero-banner sc-animate-in" *ngIf="!errorMessage">
+    <div class="hero-banner__copy">
+      <span class="hero-banner__date">{{ today | date: 'EEEE, d MMMM y' }}</span>
+      <h1>{{ greeting }}, {{ firstName }}</h1>
+      <p>{{ heroSubtitle }}</p>
+    </div>
+    <div class="hero-banner__actions">
+      <ng-container *ngIf="isAdminRole">
+        <a routerLink="/reports" class="btn btn-light"><i class="bi bi-bar-chart-line"></i> Reports</a>
+        <a routerLink="/users" class="btn btn-ghost"><i class="bi bi-person-plus"></i> Add user</a>
+      </ng-container>
+      <ng-container *ngIf="isDoctorRole">
+        <a routerLink="/queue" class="btn btn-light"><i class="bi bi-person-lines-fill"></i> Open queue</a>
+        <a routerLink="/medical-records" class="btn btn-ghost"><i class="bi bi-journal-medical"></i> Records</a>
+      </ng-container>
+      <ng-container *ngIf="isReceptionistRole">
+        <a routerLink="/check-in" class="btn btn-light"><i class="bi bi-person-check"></i> Check-In Desk</a>
+        <a routerLink="/patient-registration" class="btn btn-ghost"><i class="bi bi-person-plus"></i> Register patient</a>
+      </ng-container>
+      <ng-container *ngIf="isPatientRole">
+        <a routerLink="/appointments" [queryParams]="{ action: 'book' }" class="btn btn-light"><i class="bi bi-calendar-plus"></i> Book appointment</a>
+        <a routerLink="/my-health" class="btn btn-ghost"><i class="bi bi-clipboard2-pulse"></i> My health record</a>
+      </ng-container>
+    </div>
+    <i class="bi bi-heart-pulse hero-banner__art" aria-hidden="true"></i>
+  </section>
+
+  <!-- ============ ADMIN / SUPERADMIN ============ -->
+
+  <ng-container *ngIf="!loading && !errorMessage && isAdminRole && stats">
+
+    <div class="row g-3 mb-3 sc-stagger">
+      <div class="col-6 col-lg-4 col-xxl-2">
+        <a routerLink="/users" class="stat-link"><sc-stat-card label="Users" [value]="stats.totalUsers" icon="bi-people-fill" tone="violet" [clickable]="true"></sc-stat-card></a>
+      </div>
+      <div class="col-6 col-lg-4 col-xxl-2">
+        <a routerLink="/departments" class="stat-link"><sc-stat-card label="Departments" [value]="stats.totalDepartments" icon="bi-building" tone="sky" [clickable]="true"></sc-stat-card></a>
+      </div>
+      <div class="col-6 col-lg-4 col-xxl-2">
+        <a routerLink="/doctors" class="stat-link"><sc-stat-card label="Doctors" [value]="stats.totalDoctors" icon="bi-heart-pulse-fill" tone="emerald" [clickable]="true"></sc-stat-card></a>
+      </div>
+      <div class="col-6 col-lg-4 col-xxl-2">
+        <a routerLink="/patients" class="stat-link"><sc-stat-card label="Patients" [value]="stats.totalPatients" icon="bi-clipboard2-pulse-fill" tone="amber" [clickable]="true"></sc-stat-card></a>
+      </div>
+      <div class="col-6 col-lg-4 col-xxl-2">
+        <a routerLink="/appointments" class="stat-link"><sc-stat-card label="Appointments" [value]="stats.totalAppointments" icon="bi-calendar-check-fill" tone="teal" [clickable]="true"></sc-stat-card></a>
+      </div>
+      <div class="col-6 col-lg-4 col-xxl-2">
+        <a routerLink="/payments" class="stat-link"><sc-stat-card label="Total Revenue" [value]="stats.totalRevenue" prefix="$" icon="bi-cash-coin" tone="slate" [clickable]="true"></sc-stat-card></a>
+      </div>
+    </div>
+
+    <!-- Today across the clinic (workflow) -->
+    <div class="today-strip card mb-4">
+      <div class="today-strip__title"><i class="bi bi-activity"></i> Clinic right now</div>
+      <a routerLink="/appointments" class="today-strip__item"><span>{{ stats.todayAppointments ?? 0 }}</span>appointments today</a>
+      <a routerLink="/appointments" class="today-strip__item"><span>{{ stats.checkedInAppointments ?? 0 }}</span>patients waiting</a>
+      <a routerLink="/billing" class="today-strip__item"><span>{{ stats.generatedBills ?? 0 }}</span>bills to issue</a>
+      <a routerLink="/billing" class="today-strip__item"><span>{{ stats.partiallyPaidBills ?? 0 }}</span>partially paid</a>
+      <a routerLink="/billing" class="today-strip__item warn"><span>{{ (stats.outstandingAmount ?? 0) | currency }}</span>outstanding</a>
+      <a routerLink="/reports" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-bar-chart-line"></i> Reports</a>
+    </div>
+
+
+    <div class="charts-grid">
+
+      <div class="card chart-card">
+
+        <div class="card-header">
+          <h2>Appointments by Status</h2>
+        </div>
+
+        <div class="card-body chart-body">
+
+          <div class="donut" [style.background]="'conic-gradient(' + appointmentStatusGradient + ')'">
+            <div class="donut-hole">
+              <span class="donut-total">{{ stats.totalAppointments }}</span>
+              <span class="donut-label">Total</span>
+            </div>
+          </div>
+
+          <div class="chart-legend">
+            <div class="legend-item" *ngFor="let seg of appointmentStatusSegments">
+              <span class="legend-dot" [style.background]="seg.color"></span>
+              <span class="legend-label">{{ seg.label }}</span>
+              <span class="legend-value">{{ seg.value }}</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <div class="card chart-card">
+
+        <div class="card-header">
+          <h2>Billing Status</h2>
+        </div>
+
+        <div class="card-body chart-body">
+
+          <div class="bar-chart">
+            <div class="bar-row" *ngFor="let seg of billingSegments">
+              <span class="bar-label">{{ seg.label }}</span>
+              <div class="bar-track">
+                <div class="bar-fill" [style.width.%]="(seg.value / maxBillingValue) * 100" [style.background]="seg.color"></div>
+              </div>
+              <span class="bar-value">{{ seg.value }}</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <div class="card chart-card">
+
+        <div class="card-header">
+          <h2>Revenue Trend</h2>
+        </div>
+
+        <div class="card-body chart-body revenue-trend-body">
+
+          <div class="revenue-chart" *ngIf="revenuePoints.length">
+            <canvas baseChart type="line" [data]="revenueChartData" [options]="revenueChartOptions"
+                    aria-label="Line chart of revenue over the last six months"></canvas>
+          </div>
+
+          <p class="text-muted small mb-0" *ngIf="!revenuePoints.length">No revenue recorded yet.</p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="card recent-list">
+
+      <div class="card-header">
+        <h2>Recent Appointments</h2>
+      </div>
+
+      <div class="card-body">
+
+        <div *ngFor="let appt of recentAppointments" class="recent-item">
+
+          <div class="recent-main">
+            <strong>{{ getPatientName(appt.patientID) }}</strong>
+            <span class="recent-sub">with {{ getDoctorName(appt.doctorID) }}</span>
+          </div>
+
+          <span class="recent-date">{{ appt.appointmentDate }} {{ appt.appointmentTime?.substring(0,5) }}</span>
+
+          <sc-status [status]="appt.status"></sc-status>
+
+        </div>
+
+        <div class="empty-state" *ngIf="recentAppointments.length === 0">
+          No appointments yet.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="quick-links card">
+
+      <div class="card-header">
+        <h2>Quick Actions</h2>
+      </div>
+
+      <div class="card-body quick-links-body">
+
+        <a routerLink="/appointments" class="quick-link">
+          <i class="bi bi-calendar-check-fill"></i> Appointments
+        </a>
+
+        <a routerLink="/patients" class="quick-link">
+          <i class="bi bi-clipboard2-pulse-fill"></i> Patients
+        </a>
+
+        <a routerLink="/billing" class="quick-link">
+          <i class="bi bi-receipt"></i> Billing
+        </a>
+
+        <a routerLink="/payments" class="quick-link">
+          <i class="bi bi-cash-coin"></i> Payments
+        </a>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+
+
+  <!-- ============ DOCTOR ============ -->
+
+  <ng-container *ngIf="!loading && !errorMessage && isDoctorRole">
+
+    <div class="stats-grid">
+
+      <a routerLink="/appointments" class="stat-card stat-teal">
+        <div class="stat-icon"><i class="bi bi-calendar-day-fill"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">{{ doctorTodayAppointments.length }}</span>
+          <span class="stat-label">Today's Appointments</span>
+        </div>
+      </a>
+
+      <a routerLink="/appointments" class="stat-card stat-blue">
+        <div class="stat-icon"><i class="bi bi-calendar-check-fill"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">{{ doctorUpcomingCount }}</span>
+          <span class="stat-label">Upcoming Appointments</span>
+        </div>
+      </a>
+
+      <a routerLink="/patients" class="stat-card stat-orange">
+        <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">{{ doctorPatientCount }}</span>
+          <span class="stat-label">Assigned Patients</span>
+        </div>
+      </a>
+
+    </div>
+
+
+    <!-- Live queue (checked-in patients) -->
+    <div class="card queue-widget mb-4">
+      <div class="card-header d-flex align-items-center gap-2">
+        <h2><i class="bi bi-hourglass-split text-warning me-2"></i>Waiting now</h2>
+        <span class="badge bg-warning">{{ doctorQueue?.checkedIn?.length ?? 0 }}</span>
+        <a routerLink="/queue" class="ms-auto small fw-semibold">Open queue <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-0" *ngIf="!doctorQueue?.checkedIn?.length">
+          No one is waiting. Patients appear here when the front desk checks them in.
+        </p>
+        <div class="queue-row" *ngFor="let p of doctorQueue?.checkedIn | slice: 0 : 4; let i = index">
+          <span class="queue-pos" [class.next]="i === 0">{{ i + 1 }}</span>
+          <div class="flex-grow-1">
+            <strong>{{ p.patientName }}</strong>
+            <small class="d-block text-muted">{{ p.appointmentTime.substring(0, 5) }} · {{ p.previousVisits }} previous visit{{ p.previousVisits === 1 ? '' : 's' }}</small>
+          </div>
+          <button class="btn btn-sm btn-primary" (click)="startConsultation(p.appointmentID)">
+            <i class="bi bi-clipboard2-pulse"></i> Consult
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card schedule-list">
+
+      <div class="card-header">
+        <h2>Today's Schedule</h2>
+      </div>
+
+      <div class="card-body">
+
+        <div *ngFor="let appt of doctorTodayAppointments" class="schedule-item">
+
+          <span class="time-pill">{{ appt.appointmentTime?.substring(0,5) }}</span>
+
+          <span class="schedule-patient">{{ getPatientName(appt.patientID) }}</span>
+
+          <span>{{ appt.appointmentType || 'Consultation' }}</span>
+
+          <sc-status [status]="appt.status"></sc-status>
+
+        </div>
+
+        <div class="empty-state" *ngIf="doctorTodayAppointments.length === 0">
+          No appointments scheduled for today.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="quick-links card">
+
+      <div class="card-header">
+        <h2>Quick Actions</h2>
+      </div>
+
+      <div class="card-body quick-links-body">
+
+        <a routerLink="/appointments" class="quick-link">
+          <i class="bi bi-calendar-check-fill"></i> My Appointments
+        </a>
+
+        <a routerLink="/patients" class="quick-link">
+          <i class="bi bi-people-fill"></i> My Patients
+        </a>
+
+        <a routerLink="/medical-records" class="quick-link">
+          <i class="bi bi-journal-medical"></i> Medical Records
+        </a>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+
+
+  <!-- ============ RECEPTIONIST ============ -->
+
+  <ng-container *ngIf="!loading && !errorMessage && isReceptionistRole && stats">
+
+    <div class="stats-grid">
+
+      <a routerLink="/appointments" class="stat-card stat-teal">
+        <div class="stat-icon"><i class="bi bi-calendar-day-fill"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">{{ receptionistTodayAppointments.length }}</span>
+          <span class="stat-label">Today's Appointments</span>
+        </div>
+      </a>
+
+      <a routerLink="/appointments" class="stat-card stat-green">
+        <div class="stat-icon"><i class="bi bi-person-check-fill"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">{{ receptionistCheckedInCount }}</span>
+          <span class="stat-label">Checked In Today</span>
+        </div>
+      </a>
+
+      <a routerLink="/billing" class="stat-card stat-red">
+        <div class="stat-icon"><i class="bi bi-receipt"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">{{ receptionistPendingCount }}</span>
+          <span class="stat-label">Pending Bills</span>
+        </div>
+      </a>
+
+      <a routerLink="/billing" class="stat-card stat-orange">
+        <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+        <div class="stat-info">
+          <span class="stat-value">{{ receptionistPendingAmount | currency }}</span>
+          <span class="stat-label">Pending Amount</span>
+        </div>
+      </a>
+
+    </div>
+
+
+    <!-- Same real-data charts shown to Admin — reusing the exact same
+         DashboardModel/stats and chart getters, not a separate view. -->
+    <div class="charts-grid">
+
+      <div class="card chart-card">
+
+        <div class="card-header">
+          <h2>Appointments by Status</h2>
+        </div>
+
+        <div class="card-body chart-body">
+
+          <div class="donut" [style.background]="'conic-gradient(' + appointmentStatusGradient + ')'">
+            <div class="donut-hole">
+              <span class="donut-total">{{ stats.totalAppointments }}</span>
+              <span class="donut-label">Total</span>
+            </div>
+          </div>
+
+          <div class="chart-legend">
+            <div class="legend-item" *ngFor="let seg of appointmentStatusSegments">
+              <span class="legend-dot" [style.background]="seg.color"></span>
+              <span class="legend-label">{{ seg.label }}</span>
+              <span class="legend-value">{{ seg.value }}</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <div class="card chart-card">
+
+        <div class="card-header">
+          <h2>Billing Status</h2>
+        </div>
+
+        <div class="card-body chart-body">
+
+          <div class="bar-chart">
+            <div class="bar-row" *ngFor="let seg of billingSegments">
+              <span class="bar-label">{{ seg.label }}</span>
+              <div class="bar-track">
+                <div class="bar-fill" [style.width.%]="(seg.value / maxBillingValue) * 100" [style.background]="seg.color"></div>
+              </div>
+              <span class="bar-value">{{ seg.value }}</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <div class="card chart-card">
+
+        <div class="card-header">
+          <h2>Revenue Trend</h2>
+        </div>
+
+        <div class="card-body chart-body revenue-trend-body">
+
+          <div class="revenue-chart" *ngIf="revenuePoints.length">
+            <canvas baseChart type="line" [data]="revenueChartData" [options]="revenueChartOptions"
+                    aria-label="Line chart of revenue over the last six months"></canvas>
+          </div>
+
+          <p class="text-muted small mb-0" *ngIf="!revenuePoints.length">No revenue recorded yet.</p>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="card recent-list">
+
+      <div class="card-header">
+        <h2>Recent Appointments</h2>
+      </div>
+
+      <div class="card-body">
+
+        <div *ngFor="let appt of recentAppointments" class="recent-item">
+
+          <div class="recent-main">
+            <strong>{{ getPatientName(appt.patientID) }}</strong>
+            <span class="recent-sub">with {{ getDoctorName(appt.doctorID) }}</span>
+          </div>
+
+          <span class="recent-date">{{ appt.appointmentDate }} {{ appt.appointmentTime?.substring(0,5) }}</span>
+
+          <sc-status [status]="appt.status"></sc-status>
+
+        </div>
+
+        <div class="empty-state" *ngIf="recentAppointments.length === 0">
+          No appointments yet.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="card schedule-list">
+
+      <div class="card-header">
+        <h2>Today's Appointments</h2>
+      </div>
+
+      <div class="card-body">
+
+        <div *ngFor="let appt of receptionistTodayAppointments" class="schedule-item">
+
+          <span class="time-pill">{{ appt.appointmentTime?.substring(0,5) }}</span>
+
+          <span class="schedule-patient">{{ getPatientName(appt.patientID) }}</span>
+
+          <span>with {{ getDoctorName(appt.doctorID) }}</span>
+
+          <sc-status [status]="appt.status"></sc-status>
+
+        </div>
+
+        <div class="empty-state" *ngIf="receptionistTodayAppointments.length === 0">
+          No appointments today.
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="quick-links card">
+
+      <div class="card-header">
+        <h2>Quick Actions</h2>
+      </div>
+
+      <div class="card-body quick-links-body">
+
+        <a routerLink="/appointments" class="quick-link">
+          <i class="bi bi-calendar-check-fill"></i> Appointments
+        </a>
+
+        <a routerLink="/patients" class="quick-link">
+          <i class="bi bi-clipboard2-pulse-fill"></i> Patients
+        </a>
+
+        <a routerLink="/billing" class="quick-link">
+          <i class="bi bi-receipt"></i> Billing
+        </a>
+
+        <a routerLink="/payments" class="quick-link">
+          <i class="bi bi-cash-coin"></i> Payments
+        </a>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+
+
+  <!-- ============ PATIENT ============ -->
+
+  <ng-container *ngIf="!loading && !errorMessage && isPatientRole">
+
+    <div class="card next-appointment-card">
+
+      <div class="card-body">
+
+        <ng-container *ngIf="patientNextAppointment; else noAppointment">
+
+          <p class="next-label">Your Next Appointment</p>
+
+          <h2>{{ patientNextAppointment.appointmentDate }} at {{ patientNextAppointment.appointmentTime?.substring(0,5) }}</h2>
+
+          <p class="next-doctor">with {{ getDoctorName(patientNextAppointment.doctorID) }}</p>
+
+          <sc-status [status]="patientNextAppointment.status"></sc-status>
+
+        </ng-container>
+
+        <ng-template #noAppointment>
+
+          <p class="next-label">No upcoming appointments</p>
+
+        </ng-template>
+
+      </div>
+
+    </div>
+
+
+    <div class="card schedule-list" *ngIf="patientUpcomingAppointments.length > 1">
+
+      <div class="card-header">
+        <h2>Upcoming Appointments</h2>
+      </div>
+
+      <div class="card-body">
+
+        <div *ngFor="let appt of patientUpcomingAppointments" class="schedule-item">
+
+          <span class="time-pill">{{ appt.appointmentDate }}</span>
+
+          <span>{{ appt.appointmentTime?.substring(0,5) }}</span>
+
+          <span>with {{ getDoctorName(appt.doctorID) }}</span>
+
+          <sc-status [status]="appt.status"></sc-status>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="quick-links card">
+
+      <div class="card-header">
+        <h2>Quick Actions</h2>
+      </div>
+
+      <div class="card-body quick-links-body">
+
+        <a routerLink="/appointments" class="quick-link">
+          <i class="bi bi-calendar-check-fill"></i> My Appointments
+        </a>
+
+        <a routerLink="/medical-records" class="quick-link">
+          <i class="bi bi-journal-medical"></i> My Medical Records
+        </a>
+
+        <a routerLink="/billing" class="quick-link">
+          <i class="bi bi-receipt"></i> My Bills
+        </a>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+
+</div>

@@ -1,0 +1,297 @@
+<div class="billing-page">
+
+  <div class="page-header">
+
+    <div>
+      <h1>Billing</h1>
+      <h3>Total Bills: {{ bills.length }}</h3>
+
+      <p>
+        Manage patient bills and invoices
+      </p>
+    </div>
+
+    <button class="btn btn-primary"
+            *ngIf="canManageBilling"
+            (click)="openCreateForm()">
+
+      <i class="bi bi-plus-lg"></i>
+
+      Create Bill
+
+    </button>
+
+  </div>
+
+
+  <!-- FORM -->
+
+  <div class="card form-card"
+       *ngIf="showForm">
+
+    <div class="card-header">
+
+      <h3>
+        {{ editingId ? 'Edit Bill' : 'Create Bill' }}
+      </h3>
+
+    </div>
+
+    <div class="card-body">
+
+      <form [formGroup]="billForm"
+            (ngSubmit)="saveBill()">
+
+        <div class="mb-3">
+          <label class="form-label">Appointment</label>
+          <select class="form-select" formControlName="appointmentID" (change)="onAppointmentSelected()">
+            <option [ngValue]="null">Select appointment</option>
+            <option *ngFor="let appointment of appointments" [ngValue]="appointment.appointmentID">
+              {{ appointmentLabel(appointment) }}
+            </option>
+          </select>
+          <div class="text-danger mt-1"
+               *ngIf="billForm.get('appointmentID')?.touched && billForm.get('appointmentID')?.invalid">
+            Appointment is required.
+          </div>
+          <small class="form-hint">Selecting an appointment auto-fills the Consultation Fee from that doctor's rate.</small>
+        </div>
+
+        <div class="row">
+
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Consultation Fee</label>
+            <input type="number" min="0" step="0.01" class="form-control" formControlName="consultationFee">
+            <div class="text-danger mt-1"
+                 *ngIf="billForm.get('consultationFee')?.touched && billForm.get('consultationFee')?.invalid">
+              Required, must be 0 or more.
+            </div>
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Additional Charges</label>
+            <input type="number" min="0" step="0.01" class="form-control" formControlName="additionalCharges">
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Discount</label>
+            <input type="number" min="0" step="0.01" class="form-control" formControlName="discount">
+          </div>
+
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Tax</label>
+            <input type="number" min="0" step="0.01" class="form-control" formControlName="tax">
+          </div>
+
+        </div>
+
+        <div class="row">
+
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Payment Method</label>
+            <select class="form-select" formControlName="paymentMethod">
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="Online">Online</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="total-preview">
+          Estimated Total: <strong>{{ estimatedTotal | currency }}</strong>
+          <small>(final total is confirmed by the server on save)</small>
+        </div>
+
+
+        <button type="submit" class="btn btn-primary me-2">
+          {{ editingId ? 'Update' : 'Save' }}
+        </button>
+
+        <button type="button" class="btn btn-secondary" (click)="cancelForm()">
+          Cancel
+        </button>
+
+      </form>
+
+    </div>
+
+  </div>
+
+
+  <!-- Money summary -->
+  <div class="row g-3 mb-3 sc-stagger" *ngIf="!loading && bills.length">
+    <div class="col-6 col-xl-3">
+      <sc-stat-card label="Total billed" prefix="$" [value]="totalBilled" icon="bi-receipt" tone="slate" [decimals]="true"></sc-stat-card>
+    </div>
+    <div class="col-6 col-xl-3">
+      <sc-stat-card label="Collected" prefix="$" [value]="totalCollected" icon="bi-cash-coin" tone="emerald" [decimals]="true"></sc-stat-card>
+    </div>
+    <div class="col-6 col-xl-3">
+      <sc-stat-card label="Outstanding" prefix="$" [value]="totalOutstanding" icon="bi-hourglass-split" tone="amber" [decimals]="true"></sc-stat-card>
+    </div>
+    <div class="col-6 col-xl-3" *ngIf="!isPatientRole">
+      <sc-stat-card label="Awaiting issue" [value]="generatedCount" icon="bi-file-earmark-plus" tone="violet"
+                    hint="Generated after consultation"></sc-stat-card>
+    </div>
+  </div>
+
+  <div class="card billing-card">
+
+    <div class="card-header list-header">
+      <h2>{{ isPatientRole ? 'My Bills' : 'Bill List' }}</h2>
+      <span>Showing {{ filteredBills.length }} of {{ bills.length }}</span>
+    </div>
+
+    <div class="list-toolbar" *ngIf="!loading && bills.length">
+      <div class="list-toolbar__search">
+        <i class="bi bi-search"></i>
+        <input class="form-control" placeholder="Search patient, bill # or method…" [(ngModel)]="search" [ngModelOptions]="{ standalone: true }">
+      </div>
+      <select class="form-select" [(ngModel)]="statusFilter" [ngModelOptions]="{ standalone: true }">
+        <option *ngFor="let s of billStatuses" [value]="s.value">{{ s.label }}</option>
+      </select>
+    </div>
+
+    <div *ngIf="loading" class="p-3">
+      <sc-skeleton [rows]="5"></sc-skeleton>
+    </div>
+
+    <div *ngIf="!loading">
+
+      <div class="table-scroll">
+      <table class="table table-hover" *ngIf="filteredBills.length > 0">
+
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Patient</th>
+            <th>Amount</th>
+            <th>Discount</th>
+            <th>Tax</th>
+            <th>Total</th>
+            <th>Paid / Balance</th>
+            <th>Method</th>
+            <th>Status</th>
+            <th *ngIf="showActionsColumn">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let bill of filteredBills; let i = index">
+
+            <td class="text-muted">{{ bill.billID }}</td>
+
+            <td><span class="fw-semibold text-dark">{{ getPatientNameForAppointment(bill.appointmentID) }}</span></td>
+
+            <td>{{ bill.amount | currency }}</td>
+
+            <td>{{ bill.discount | currency }}</td>
+
+            <td>{{ bill.tax | currency }}</td>
+
+            <td><strong>{{ bill.totalAmount | currency }}</strong></td>
+
+            <td class="paid-cell">
+              <div class="paid-meter"><span [style.width.%]="paidPct(bill)"></span></div>
+              <small>{{ paidOf(bill) | currency }} paid<ng-container *ngIf="balanceOf(bill) > 0"> · <strong>{{ balanceOf(bill) | currency }}</strong> due</ng-container></small>
+            </td>
+
+            <td>{{ bill.paymentMethod }}</td>
+
+            <td>
+              <sc-status [status]="bill.paymentStatus"></sc-status>
+            </td>
+
+            <td class="action-cell" *ngIf="showActionsColumn">
+              <div class="action-buttons">
+
+              <button class="btn btn-outline-primary btn-sm"
+                      *ngIf="canManageBilling && bill.paymentStatus === 'Generated'"
+                      (click)="issue(bill)">
+                <i class="bi bi-send"></i> Issue
+              </button>
+
+              <button class="btn btn-secondary btn-sm"
+                      *ngIf="canManageBilling"
+                      (click)="editBill(bill)">
+                Edit
+              </button>
+
+              <button class="btn btn-outline-success btn-sm"
+                      *ngIf="canMarkPaid && bill.paymentStatus !== 'Paid'"
+                      (click)="openPayment(bill)">
+                <i class="bi bi-wallet2"></i> Take payment
+              </button>
+
+              <button class="btn btn-success btn-sm"
+                      *ngIf="canMarkPaid && bill.paymentStatus !== 'Paid'"
+                      (click)="markAsPaid(bill)">
+                Mark Paid
+              </button>
+              </div>
+
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+      </div>
+
+      <sc-empty-state *ngIf="bills.length === 0" icon="bi-receipt" title="No bills yet"
+        [message]="isPatientRole ? 'Bills for your visits will appear here.' : 'Bills are generated when a consultation is completed, or can be created manually.'">
+      </sc-empty-state>
+
+      <sc-empty-state *ngIf="bills.length > 0 && filteredBills.length === 0" icon="bi-funnel" title="No matches"
+        message="No bills match these filters."></sc-empty-state>
+
+    </div>
+
+  </div>
+
+  <!-- Payment drawer -->
+  <div class="drawer-backdrop" *ngIf="payingBill" (click)="closePayment()"></div>
+  <aside class="drawer" *ngIf="payingBill" role="dialog" aria-label="Record payment">
+    <header class="drawer__head">
+      <div>
+        <h3>Record payment</h3>
+        <small>Bill #{{ payingBill.billID }} · {{ getPatientNameForAppointment(payingBill.appointmentID) }}</small>
+      </div>
+      <button type="button" class="btn-close" (click)="closePayment()" aria-label="Close"></button>
+    </header>
+
+    <div class="drawer__body">
+      <div class="pay-summary">
+        <div><span>Total</span><strong>{{ payingBill.totalAmount | currency }}</strong></div>
+        <div><span>Paid so far</span><strong>{{ paidOf(payingBill) | currency }}</strong></div>
+        <div class="due"><span>Balance due</span><strong>{{ balanceOf(payingBill) | currency }}</strong></div>
+      </div>
+
+      <label class="form-label">Amount received</label>
+      <input type="number" class="form-control form-control-lg" min="0" [max]="balanceOf(payingBill)" step="0.01"
+             [(ngModel)]="payAmount" [ngModelOptions]="{ standalone: true }">
+      <div class="quick-amounts">
+        <button type="button" class="chip" (click)="payAmount = balanceOf(payingBill)">Full balance</button>
+        <button type="button" class="chip" (click)="payAmount = +(balanceOf(payingBill) / 2).toFixed(2)">Half</button>
+      </div>
+      <p class="text-muted small mt-2 mb-3" *ngIf="payAmount > 0 && payAmount < balanceOf(payingBill)">
+        <i class="bi bi-info-circle"></i> The bill will become <strong>Partially Paid</strong>; {{ (balanceOf(payingBill) - payAmount) | currency }} will remain.
+      </p>
+
+      <label class="form-label">Reference (optional)</label>
+      <input class="form-control" placeholder="Receipt / transaction no." [(ngModel)]="payReference" [ngModelOptions]="{ standalone: true }">
+    </div>
+
+    <footer class="drawer__foot">
+      <button class="btn btn-secondary" (click)="closePayment()">Cancel</button>
+      <button class="btn btn-primary" (click)="submitPayment()" [disabled]="paySaving">
+        <span *ngIf="paySaving" class="spinner-border spinner-border-sm"></span>
+        Record {{ payAmount | currency }}
+      </button>
+    </footer>
+  </aside>
+
+</div>

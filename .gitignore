@@ -1,0 +1,30 @@
+# ---- Secrets (never commit) ----
+appsettings.Local.json
+**/appsettings.Local.json
+*.env
+.env*
+
+# ---- .NET build output & IDE state ----
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userprefs
+*.slnLaunch.user
+artifacts/
+TestResults/
+
+# ---- Angular / Node ----
+node_modules/
+dist/
+.angular/
+out-tsc/
+coverage/
+npm-debug.log*
+
+# ---- Misc ----
+*.zip
+.DS_Store
+Thumbs.db
+Microsoft Visual Studio Solution File, F.txt

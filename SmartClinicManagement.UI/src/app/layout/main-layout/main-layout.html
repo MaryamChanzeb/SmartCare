@@ -1,0 +1,23 @@
+<div class="app-container" [class.is-collapsed]="shell.collapsed()">
+
+  <!-- Mobile drawer backdrop -->
+  <div class="sidebar-backdrop" *ngIf="shell.sidebarOpen()" (click)="shell.closeSidebar()"></div>
+
+  <app-sidebar [class.is-open]="shell.sidebarOpen()"></app-sidebar>
+
+  <div class="main-column">
+
+    <app-navbar></app-navbar>
+
+    <main class="content-area" #content>
+      <!-- Animated in on each navigation (see MainLayout). -->
+      <div class="route-host" #host>
+        <router-outlet></router-outlet>
+      </div>
+    </main>
+
+    <app-footer></app-footer>
+
+  </div>
+
+</div>

@@ -1,0 +1,153 @@
+<header class="topbar sc-glass">
+
+  <div class="topbar__left">
+    <button type="button" class="icon-btn d-lg-none" (click)="shell.toggleSidebar()" aria-label="Open menu">
+      <i class="bi bi-list"></i>
+    </button>
+
+    <div class="topbar__context">
+      <nav aria-label="breadcrumb" class="crumbs">
+        <a routerLink="/dashboard"><i class="bi bi-house-door"></i></a>
+        <ng-container *ngFor="let c of breadcrumbs; let last = last">
+          <i class="bi bi-chevron-right sep"></i>
+          <a *ngIf="!last && c.link" [routerLink]="c.link">{{ c.label }}</a>
+          <span *ngIf="!last && !c.link" class="plain">{{ c.label }}</span>
+          <span *ngIf="last" class="current">{{ c.label }}</span>
+        </ng-container>
+      </nav>
+      <div class="greeting d-none d-md-block">{{ greeting }}, {{ fullName.split(' ')[0] }} · {{ today | date: 'EEEE, d MMMM' }}</div>
+    </div>
+  </div>
+
+  <div class="topbar__right">
+
+    <span class="role-chip d-none d-sm-inline-flex"><i class="bi bi-shield-check"></i>{{ role }}</span>
+
+    <div class="profile-container">
+
+      <button class="profile-button"
+              (click)="toggleMenu()"
+              [attr.aria-expanded]="showMenu">
+
+        <span class="avatar">{{ initials }}</span>
+
+        <span class="profile-button-text d-none d-md-flex">
+          <span class="profile-button-name">{{ fullName }}</span>
+          <span class="profile-button-role" *ngIf="role">{{ role }}</span>
+        </span>
+
+        <i class="bi"
+           [class.bi-chevron-down]="!showMenu"
+           [class.bi-chevron-up]="showMenu">
+        </i>
+
+      </button>
+
+
+      <div class="profile-menu"
+           *ngIf="showMenu">
+
+        <div class="profile-header">
+          <span class="avatar lg">{{ initials }}</span>
+          <div>
+            <strong>{{ fullName }}</strong>
+            <small>{{ role }}</small>
+          </div>
+        </div>
+
+        <button class="menu-item"
+                (click)="goToProfile()">
+          <i class="bi bi-person-circle"></i>
+          My Profile
+        </button>
+
+        <button class="menu-item"
+                (click)="openChangePassword()">
+          <i class="bi bi-key"></i>
+          Change Password
+        </button>
+
+        <div class="menu-sep"></div>
+
+        <button class="menu-item logout"
+                (click)="logout()">
+          <i class="bi bi-box-arrow-right"></i>
+          Logout
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</header>
+
+
+<!-- CHANGE PASSWORD MODAL -->
+
+<div class="modal-backdrop-custom" *ngIf="showChangePasswordModal" (click)="closeChangePasswordModal()">
+
+  <div class="change-password-modal" (click)="$event.stopPropagation()">
+
+    <div class="modal-header-custom">
+      <h3>Change Password</h3>
+      <button class="close-btn" (click)="closeChangePasswordModal()">
+        <i class="fa fa-times"></i>
+      </button>
+    </div>
+
+    <div class="modal-body-custom">
+
+      <div class="alert alert-success" *ngIf="changePasswordSuccess">
+        {{ changePasswordSuccess }}
+      </div>
+
+      <div class="alert alert-danger" *ngIf="changePasswordError">
+        {{ changePasswordError }}
+      </div>
+
+      <form [formGroup]="changePasswordForm" (ngSubmit)="submitChangePassword()">
+
+        <div class="mb-3">
+          <label class="form-label">Current Password</label>
+          <input type="password" class="form-control" formControlName="currentPassword">
+          <div class="text-danger mt-1"
+               *ngIf="changePasswordForm.get('currentPassword')?.touched && changePasswordForm.get('currentPassword')?.invalid">
+            Current password is required.
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">New Password</label>
+          <input type="password" class="form-control" formControlName="newPassword">
+          <div class="text-danger mt-1"
+               *ngIf="changePasswordForm.get('newPassword')?.touched && changePasswordForm.get('newPassword')?.invalid">
+            New password must be at least 6 characters.
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Confirm New Password</label>
+          <input type="password" class="form-control" formControlName="confirmPassword">
+          <div class="text-danger mt-1"
+               *ngIf="changePasswordForm.get('confirmPassword')?.touched && changePasswordForm.get('confirmPassword')?.invalid">
+            Please confirm your new password.
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary me-2" [disabled]="changePasswordSaving">
+          {{ changePasswordSaving ? 'Saving...' : 'Change Password' }}
+        </button>
+
+        <button type="button" class="btn btn-secondary" (click)="closeChangePasswordModal()">
+          Cancel
+        </button>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>

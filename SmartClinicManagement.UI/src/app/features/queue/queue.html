@@ -1,0 +1,84 @@
+<sc-page-header title="Patient Queue" icon="bi-person-lines-fill"
+  subtitle="Patients appear here as soon as the front desk checks them in.">
+  <span class="live-chip" *ngIf="lastUpdated"><span class="live-dot"></span> Live · {{ lastUpdated | date: 'shortTime' }}</span>
+  <button class="btn btn-secondary" (click)="refresh()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+</sc-page-header>
+
+<div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+
+<div class="row g-3 mb-4 sc-stagger">
+  <div class="col-sm-4">
+    <sc-stat-card label="Waiting now" [value]="queue?.checkedIn?.length ?? 0" icon="bi-hourglass-split" tone="amber"
+                  hint="Checked in, not yet seen" [loading]="loading"></sc-stat-card>
+  </div>
+  <div class="col-sm-4">
+    <sc-stat-card label="Still to arrive" [value]="queue?.upcoming?.length ?? 0" icon="bi-calendar-event" tone="sky"
+                  hint="Booked or confirmed for today" [loading]="loading"></sc-stat-card>
+  </div>
+  <div class="col-sm-4">
+    <sc-stat-card label="Seen today" [value]="queue?.completedToday ?? 0" icon="bi-check2-circle" tone="emerald"
+                  hint="Consultations completed" [loading]="loading"></sc-stat-card>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card h-100">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-hourglass-split text-warning"></i> Waiting room
+        <span class="badge bg-warning ms-auto">{{ queue?.checkedIn?.length ?? 0 }}</span>
+      </div>
+      <div class="card-body">
+        <sc-skeleton *ngIf="loading" [rows]="3"></sc-skeleton>
+
+        <sc-empty-state *ngIf="!loading && !queue?.checkedIn?.length" icon="bi-cup-hot"
+          title="No one is waiting" message="Checked-in patients will appear here automatically."></sc-empty-state>
+
+        <div class="waiting" *ngIf="!loading">
+          <article class="patient" *ngFor="let p of queue?.checkedIn; let i = index" [class.is-next]="i === 0">
+            <span class="patient__pos">{{ i + 1 }}</span>
+            <span class="patient__avatar">{{ initials(p.patientName) }}</span>
+            <div class="patient__info">
+              <strong>{{ p.patientName }}</strong>
+              <small>
+                {{ p.gender }}<ng-container *ngIf="p.dateOfBirth"> · {{ age(p.dateOfBirth) }}</ng-container>
+                · {{ p.appointmentType || 'Consultation' }}
+              </small>
+              <div class="patient__tags">
+                <span class="tag"><i class="bi bi-clock"></i>{{ p.appointmentTime.substring(0, 5) }}</span>
+                <span class="tag" [class.warn]="waitedMinutes(p) > 20" *ngIf="waitedMinutes(p) > 0">
+                  <i class="bi bi-stopwatch"></i>{{ waitedMinutes(p) }} min past slot
+                </span>
+                <span class="tag"><i class="bi bi-clock-history"></i>{{ p.previousVisits }} previous visit{{ p.previousVisits === 1 ? '' : 's' }}</span>
+              </div>
+            </div>
+            <button class="btn btn-primary" (click)="start(p)">
+              <i class="bi bi-clipboard2-pulse"></i> <span class="d-none d-sm-inline">Start consultation</span>
+            </button>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="card h-100">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-calendar-event text-info"></i> Later today
+      </div>
+      <div class="card-body">
+        <sc-skeleton *ngIf="loading" [rows]="3"></sc-skeleton>
+        <sc-empty-state *ngIf="!loading && !queue?.upcoming?.length" icon="bi-calendar2-check"
+          title="Nothing else booked" message="No more booked or confirmed patients for today."></sc-empty-state>
+
+        <ul class="upcoming" *ngIf="!loading">
+          <li *ngFor="let p of queue?.upcoming">
+            <span class="upcoming__time">{{ p.appointmentTime.substring(0, 5) }}</span>
+            <span class="upcoming__name">{{ p.patientName }}</span>
+            <sc-status [status]="p.status"></sc-status>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>

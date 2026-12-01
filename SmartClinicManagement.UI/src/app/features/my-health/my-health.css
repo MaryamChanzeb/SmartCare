@@ -1,0 +1,36 @@
+.followup { position: relative; overflow: hidden; height: 100%; border-radius: var(--sc-radius-lg); padding: 1.1rem 1.2rem; border: 1px solid var(--sc-line); background: #fff; box-shadow: var(--sc-shadow-sm); }
+.followup.has { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--sc-primary), var(--sc-accent)); }
+.followup__label { display: block; font-size: .78rem; font-weight: 600; opacity: .8; }
+.followup strong { display: block; font-family: var(--sc-font-display); font-size: 1.35rem; margin-top: .45rem; }
+.followup i { position: absolute; right: -6px; bottom: -14px; font-size: 4.5rem; opacity: .15; }
+
+.appt { display: flex; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px dashed var(--sc-line); }
+.appt:last-child { border-bottom: 0; }
+.appt__date { width: 46px; text-align: center; border-radius: 12px; background: var(--sc-primary-50); color: var(--sc-primary-700); padding: .3rem 0; line-height: 1.1; }
+.appt__date span { display: block; font-size: .65rem; font-weight: 700; text-transform: uppercase; }
+.appt__date strong { font-family: var(--sc-font-display); font-size: 1.15rem; }
+
+.profile { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; }
+.profile .full { grid-column: 1 / -1; }
+.profile span { display: block; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--sc-faint); }
+.profile strong { font-weight: 600; color: var(--sc-ink); font-size: .9rem; }
+
+/* Print sheet */
+.print-sheet { display: none; }
+
+@media print {
+  .print-sheet { display: block; color: #111; font-family: var(--sc-font); padding: 8mm; }
+  .print-sheet header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0d9488; padding-bottom: 10px; margin-bottom: 16px; }
+  .print-sheet h1 { font-size: 22px; margin: 0; color: #0f766e; }
+  .print-sheet header p { margin: 2px 0 0; color: #555; }
+  .rx-mark { font-family: Georgia, serif; font-size: 38px; font-style: italic; color: #0d9488; }
+  .meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .meta span, .block span { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: #777; }
+  .meta strong { font-size: 13px; }
+  .block { margin: 12px 0; }
+  .block p { margin: 2px 0 0; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 10px 0; }
+  th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+  th { background: #f0fdfa; }
+  footer { margin-top: 30px; font-size: 10px; color: #888; border-top: 1px solid #ddd; padding-top: 6px; }
+}

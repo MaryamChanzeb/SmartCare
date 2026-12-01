@@ -1,0 +1,24 @@
+.live-chip { display: inline-flex; align-items: center; gap: .45rem; font-size: .78rem; font-weight: 600; color: var(--sc-success); background: var(--sc-success-50); border: 1px solid #a7f3d0; border-radius: 999px; padding: .35rem .8rem; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sc-success); animation: sc-pulse-ring 1.8s infinite; }
+
+.waiting { display: flex; flex-direction: column; gap: .7rem; }
+
+.patient { display: flex; align-items: center; gap: .85rem; padding: .85rem 1rem; border: 1px solid var(--sc-line); border-radius: 14px; background: #fff; animation: sc-pop .35s var(--sc-ease); transition: box-shadow .2s, transform .2s var(--sc-ease), border-color .2s; }
+.patient:hover { box-shadow: var(--sc-shadow); transform: translateY(-2px); }
+.patient.is-next { border-color: #99e2d8; background: linear-gradient(135deg, #f0fdfa, #fff 60%); box-shadow: 0 0 0 3px rgba(13, 148, 136, .08); }
+.patient__pos { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 700; color: var(--sc-muted); background: #f1f5f9; flex-shrink: 0; }
+.is-next .patient__pos { background: var(--sc-primary); color: #fff; }
+.patient__avatar { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; font-weight: 700; color: var(--sc-primary-700); background: linear-gradient(135deg, var(--sc-primary-50), #e0f2fe); flex-shrink: 0; }
+.patient__info { flex: 1; min-width: 0; }
+.patient__info strong { display: block; color: var(--sc-ink); }
+.patient__info small { color: var(--sc-muted); font-size: .78rem; }
+.patient__tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+.tag { font-size: .7rem; font-weight: 600; color: var(--sc-ink-2); background: #f1f5f9; border-radius: 999px; padding: .15rem .55rem; }
+.tag i { margin-right: .25rem; }
+.tag.warn { background: var(--sc-danger-50); color: var(--sc-danger); }
+
+.upcoming { list-style: none; padding: 0; margin: 0; }
+.upcoming li { display: flex; align-items: center; gap: .75rem; padding: .65rem 0; border-bottom: 1px dashed var(--sc-line); }
+.upcoming li:last-child { border-bottom: 0; }
+.upcoming__time { font-family: var(--sc-font-display); font-weight: 700; color: var(--sc-ink); width: 48px; }
+.upcoming__name { flex: 1; font-weight: 500; }

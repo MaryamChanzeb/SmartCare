@@ -1,0 +1,90 @@
+<sc-page-header title="Check-In Desk" icon="bi-person-check-fill"
+  [subtitle]="'Today · ' + (todayLabel | date: 'EEEE, d MMMM y')">
+  <a routerLink="/appointments" [queryParams]="{ action: 'book' }" class="btn btn-secondary">
+    <i class="bi bi-calendar-plus"></i> Book walk-in
+  </a>
+  <button class="btn btn-primary" (click)="load(true)" [disabled]="loading">
+    <i class="bi bi-arrow-clockwise"></i> Refresh
+  </button>
+</sc-page-header>
+
+<!-- Summary -->
+<div class="row g-3 mb-4 sc-stagger">
+  <div class="col-6 col-xl-3" *ngFor="let c of columns">
+    <sc-stat-card [label]="c.title" [value]="inColumn(c.status).length" [icon]="c.icon"
+                  [tone]="$any(c.tone)" [hint]="c.hint" [loading]="loading"></sc-stat-card>
+  </div>
+</div>
+
+<!-- Toolbar -->
+<div class="toolbar card mb-3">
+  <div class="toolbar__search">
+    <i class="bi bi-search"></i>
+    <input class="form-control" placeholder="Search patient or doctor…" [(ngModel)]="search">
+  </div>
+  <select class="form-select toolbar__select" [(ngModel)]="doctorFilter">
+    <option value="all">All doctors ({{ appointments.length }})</option>
+    <option *ngFor="let id of doctorsToday" [ngValue]="id">{{ doctorNameById(id) }}</option>
+  </select>
+  <span class="toolbar__meta" *ngIf="lastUpdated">
+    <span class="live-dot"></span> Auto-refresh · updated {{ lastUpdated | date: 'shortTime' }}
+    <ng-container *ngIf="cancelledCount"> · {{ cancelledCount }} cancelled</ng-container>
+  </span>
+</div>
+
+<div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+
+<div class="card" *ngIf="loading"><div class="card-body"><sc-skeleton [rows]="5"></sc-skeleton></div></div>
+
+<div class="card" *ngIf="!loading && !error && !appointments.length">
+  <sc-empty-state icon="bi-calendar2-x" title="No appointments today"
+    message="When patients are booked for today they will appear here, ready for check-in.">
+    <a routerLink="/appointments" [queryParams]="{ action: 'book' }" class="btn btn-primary btn-sm">
+      <i class="bi bi-calendar-plus"></i> Book an appointment
+    </a>
+  </sc-empty-state>
+</div>
+
+<!-- Board -->
+<div class="board" *ngIf="!loading && appointments.length">
+  <section class="lane" *ngFor="let c of columns" [ngClass]="'tone-' + c.tone">
+    <header class="lane__head">
+      <span class="lane__icon"><i class="bi" [ngClass]="c.icon"></i></span>
+      <strong>{{ c.title }}</strong>
+      <span class="lane__count">{{ inColumn(c.status).length }}</span>
+    </header>
+
+    <div class="lane__body">
+      <div class="lane__empty" *ngIf="!inColumn(c.status).length">Nobody here</div>
+
+      <article class="ticket" *ngFor="let a of inColumn(c.status); trackBy: trackById" [class.is-late]="isLate(a)">
+        <div class="ticket__top">
+          <span class="ticket__avatar">{{ initials(a) }}</span>
+          <div class="ticket__who">
+            <a [routerLink]="['/patients', a.patientID]" class="ticket__name">{{ patientName(a) }}</a>
+            <small>{{ doctorName(a) }}</small>
+          </div>
+          <span class="ticket__time">{{ a.appointmentTime.substring(0, 5) }}</span>
+        </div>
+
+        <div class="ticket__meta">
+          <span><i class="bi bi-tag"></i>{{ a.appointmentType || 'Consultation' }}</span>
+          <span class="late" *ngIf="isLate(a)"><i class="bi bi-alarm"></i>Running late</span>
+        </div>
+
+        <div class="ticket__actions" *ngIf="c.status === 'Scheduled' || c.status === 'Confirmed'">
+          <button *ngIf="c.status === 'Scheduled'" class="btn btn-sm btn-outline-primary w-100"
+                  (click)="confirm(a)" [disabled]="busy[a.appointmentID]">
+            <span *ngIf="busy[a.appointmentID]" class="spinner-border spinner-border-sm"></span>
+            <i *ngIf="!busy[a.appointmentID]" class="bi bi-check2"></i> Confirm
+          </button>
+          <button *ngIf="c.status === 'Confirmed'" class="btn btn-sm btn-primary w-100"
+                  (click)="checkIn(a)" [disabled]="busy[a.appointmentID]">
+            <span *ngIf="busy[a.appointmentID]" class="spinner-border spinner-border-sm"></span>
+            <i *ngIf="!busy[a.appointmentID]" class="bi bi-box-arrow-in-right"></i> Check in
+          </button>
+        </div>
+      </article>
+    </div>
+  </section>
+</div>

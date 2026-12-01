@@ -1,0 +1,21 @@
+.filters { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .6rem; }
+.seg { display: inline-flex; padding: .25rem; background: #f1f5f9; border-radius: 12px; gap: .2rem; }
+.seg button { border: 0; background: none; padding: .4rem .85rem; border-radius: 9px; font-size: .82rem; font-weight: 600; color: var(--sc-muted); transition: all .2s var(--sc-ease); }
+.seg button:hover { color: var(--sc-ink); }
+.seg button.is-active { background: #fff; color: var(--sc-primary-700); box-shadow: var(--sc-shadow-sm); }
+.range { display: flex; align-items: center; gap: .5rem; }
+.range .form-control { width: auto; }
+.range i { color: var(--sc-faint); }
+
+.chart-box { position: relative; height: 280px; }
+
+.breakdown { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .8rem; }
+.breakdown__row { display: flex; justify-content: space-between; align-items: center; margin-bottom: .3rem; }
+.breakdown__n { font-weight: 700; color: var(--sc-ink); font-size: .9rem; }
+.breakdown__n small { font-weight: 500; color: var(--sc-muted); }
+.meter { height: 6px; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
+.meter span { display: block; height: 100%; border-radius: 999px; background: var(--sc-primary); transition: width .8s var(--sc-ease); }
+
+.bills { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.bills > div { display: flex; justify-content: space-between; align-items: center; padding: .5rem .65rem; border: 1px solid var(--sc-line); border-radius: 10px; }
+.bills strong { color: var(--sc-ink); }

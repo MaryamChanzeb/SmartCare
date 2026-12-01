@@ -1,0 +1,193 @@
+<sc-page-header title="Consultation" icon="bi-clipboard2-pulse"
+  [subtitle]="ctx ? ctx.patientName + ' · ' + (ctx.appointment.appointmentDate | date: 'mediumDate') + ' at ' + ctx.appointment.appointmentTime.substring(0,5) : 'Loading visit…'">
+  <a routerLink="/queue" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Queue</a>
+</sc-page-header>
+
+<div class="alert alert-danger d-flex align-items-center gap-2" *ngIf="error">
+  <i class="bi bi-exclamation-octagon"></i> {{ error }}
+</div>
+
+<div class="row g-4" *ngIf="loading">
+  <div class="col-lg-5"><div class="card"><div class="card-body"><sc-skeleton [rows]="4"></sc-skeleton></div></div></div>
+  <div class="col-lg-7"><div class="card"><div class="card-body"><sc-skeleton [rows]="6"></sc-skeleton></div></div></div>
+</div>
+
+<div class="row g-4" *ngIf="ctx && !loading">
+
+  <!-- ============ Patient context ============ -->
+  <div class="col-lg-5">
+    <div class="card patient-card mb-4">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-3">
+          <span class="avatar-lg">{{ ctx.patientName[0] }}</span>
+          <div class="flex-grow-1">
+            <h2 class="h5 mb-1">{{ ctx.patientName }}</h2>
+            <div class="text-muted small">
+              {{ ctx.gender || '—' }}<ng-container *ngIf="age"> · {{ age }}</ng-container>
+              <ng-container *ngIf="ctx.bloodGroup"> · Blood {{ ctx.bloodGroup }}</ng-container>
+            </div>
+          </div>
+          <sc-status [status]="ctx.appointment.status"></sc-status>
+        </div>
+
+        <div class="facts">
+          <div class="fact" [class.warn]="ctx.allergies">
+            <i class="bi bi-exclamation-triangle"></i>
+            <div><span>Allergies</span><strong>{{ ctx.allergies || 'None recorded' }}</strong></div>
+          </div>
+          <div class="fact">
+            <i class="bi bi-journal-text"></i>
+            <div><span>Medical history</span><strong>{{ ctx.medicalHistory || 'None recorded' }}</strong></div>
+          </div>
+          <div class="fact">
+            <i class="bi bi-person-badge"></i>
+            <div><span>Doctor</span><strong>{{ doctorName || '—' }}</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex align-items-center">
+        <span><i class="bi bi-clock-history me-2 text-primary"></i>Previous visits</span>
+        <span class="badge bg-primary ms-auto">{{ ctx.visits.length }}</span>
+      </div>
+      <div class="card-body">
+        <sc-visit-timeline [visits]="ctx.visits"></sc-visit-timeline>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Consultation form / result ============ -->
+  <div class="col-lg-7">
+
+    <!-- Completed -->
+    <div class="card result sc-animate-in" *ngIf="result">
+      <div class="card-body text-center">
+        <div class="result__icon"><i class="bi bi-check-lg"></i></div>
+        <h2 class="h4">Consultation completed</h2>
+        <p class="text-muted">{{ result.message }}</p>
+        <div class="result__grid">
+          <div><span>Medical record</span><strong>#{{ result.recordID }}</strong></div>
+          <div><span>Prescriptions</span><strong>{{ result.prescriptionCount }}</strong></div>
+          <div *ngIf="result.bill"><span>Bill</span><strong>{{ result.bill.totalAmount | number: '1.0-2' }}</strong></div>
+        </div>
+        <div class="d-flex gap-2 justify-content-center mt-3">
+          <button class="btn btn-primary" (click)="backToQueue()"><i class="bi bi-person-lines-fill"></i> Next patient</button>
+          <a class="btn btn-secondary" [routerLink]="['/patients', ctx.patientID]">Open patient</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Not ready -->
+    <div class="card" *ngIf="!result && !canConsult">
+      <sc-empty-state icon="bi-door-closed" title="This visit can't be consulted right now"
+        [message]="'The appointment is ' + ctx.appointment.status + '. A consultation starts once the patient has been checked in at the front desk.'">
+        <a routerLink="/queue" class="btn btn-primary btn-sm">Back to queue</a>
+      </sc-empty-state>
+    </div>
+
+    <form class="card" *ngIf="canConsult" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="card-header"><i class="bi bi-pencil-square me-2 text-primary"></i>Current visit</div>
+      <div class="card-body">
+
+        <div class="mb-3">
+          <label class="form-label">Symptoms</label>
+          <textarea class="form-control" rows="2" formControlName="symptoms"
+                    placeholder="What the patient reports, e.g. fever for 3 days, headache"></textarea>
+        </div>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-end">
+            <label class="form-label">Diagnosis <span class="text-danger">*</span></label>
+            <button type="button" class="btn btn-link btn-sm p-0 mb-1" *ngIf="ctx.visits.length" (click)="copyLastDiagnosis()">
+              Use last diagnosis
+            </button>
+          </div>
+          <textarea class="form-control" rows="2" formControlName="diagnosis" [class.is-invalid]="invalid('diagnosis')"></textarea>
+          <div class="invalid-feedback">A diagnosis is required.</div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label">Treatment / advice</label>
+            <textarea class="form-control" rows="2" formControlName="treatment"></textarea>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Notes</label>
+            <textarea class="form-control" rows="2" formControlName="notes"></textarea>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label">Follow-up date</label>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="date" class="form-control w-auto" formControlName="followUpDate" [min]="minFollowUp">
+            <button type="button" class="chip" (click)="setFollowUp(7)">+1 week</button>
+            <button type="button" class="chip" (click)="setFollowUp(14)">+2 weeks</button>
+            <button type="button" class="chip" (click)="setFollowUp(30)">+1 month</button>
+            <button type="button" class="chip ghost" *ngIf="form.value.followUpDate" (click)="form.patchValue({ followUpDate: '' })">Clear</button>
+          </div>
+        </div>
+
+        <!-- Prescription -->
+        <div class="section-title"><i class="bi bi-capsule"></i> Prescription</div>
+
+        <div formArrayName="prescriptions" class="rx-list">
+          <div class="rx" *ngFor="let g of rxGroups; let i = index" [formGroupName]="i">
+            <span class="rx__n">{{ i + 1 }}</span>
+            <div class="rx__fields">
+              <input class="form-control" formControlName="medicineName" placeholder="Medicine (e.g. Paracetamol)">
+              <input class="form-control" formControlName="dosage" placeholder="Dosage (500 mg)">
+              <select class="form-select" formControlName="frequency">
+                <option value="">Frequency</option>
+                <option *ngFor="let f of frequencies" [value]="f">{{ f }}</option>
+              </select>
+              <select class="form-select" formControlName="duration">
+                <option value="">Duration</option>
+                <option *ngFor="let d of durations" [value]="d">{{ d }}</option>
+              </select>
+              <input class="form-control rx__wide" formControlName="instructions" placeholder="Instructions (after meals…)">
+            </div>
+            <button type="button" class="rx__remove" (click)="removeMedicine(i)" aria-label="Remove medicine">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-outline-primary btn-sm mb-4" (click)="addMedicine()">
+          <i class="bi bi-plus-lg"></i> Add medicine
+        </button>
+
+        <!-- Billing -->
+        <div class="section-title"><i class="bi bi-receipt"></i> Charges</div>
+        <div class="row g-3 align-items-end">
+          <div class="col-sm-4">
+            <label class="form-label">Extra services</label>
+            <input type="number" min="0" class="form-control" formControlName="serviceCharges">
+          </div>
+          <div class="col-sm-8">
+            <label class="form-label">Service description</label>
+            <input class="form-control" formControlName="serviceDescription" placeholder="e.g. CBC test, dressing">
+          </div>
+        </div>
+
+        <div class="bill-preview">
+          <div><span>Consultation fee</span><span>{{ ctx.consultationFee | number: '1.0-2' }}</span></div>
+          <div><span>Services</span><span>{{ (form.value.serviceCharges || 0) | number: '1.0-2' }}</span></div>
+          <div class="total"><span>Bill to generate</span><span>{{ billTotal | number: '1.0-2' }}</span></div>
+          <small>The receptionist reviews and issues the bill; discounts and tax are applied there.</small>
+        </div>
+      </div>
+
+      <div class="card-footer d-flex justify-content-end gap-2">
+        <a routerLink="/queue" class="btn btn-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary" [disabled]="saving">
+          <span *ngIf="saving" class="spinner-border spinner-border-sm"></span>
+          <i *ngIf="!saving" class="bi bi-check2-circle"></i>
+          Complete consultation
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

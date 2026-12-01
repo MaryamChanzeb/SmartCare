@@ -1,0 +1,17 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartClinicManagement.API", "SmartClinicManagement.API\SmartClinicManagement.API.csproj", "{A29BD61C-4AD4-4178-A7D4-7EA258796C41}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartClinicManagement.Application", "SmartClinicManagement.Application\SmartClinicManagement.Application.csproj", "{CF89C67E-2827-4715-A71F-AF59D16E506C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartClinicManagement.Domain", "SmartClinicManagement.Domain\SmartClinicManagement.Domain.csproj", "{D3490855-FEBB-4CC2-A961-98F984C650B7}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartClinicManagement.Infrastructure", "SmartClinicManagement.Infrastructure\SmartClinicManagement.Infrastructure.csproj", "{24B34F66-5EF4-4B95-96D5-5E277AC0DF78}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartClinicManagement.Persistence", "SmartClinicManagement.Persistence\SmartClinicManagement.Persistence.csproj", "{347BB563-8624-43E3-9A04-D1C17AF14380}"
+EndProject
+Global
+    GlobalSection(SolutionConfigurationPlatforms) = preSolution
+        

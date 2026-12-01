@@ -1,0 +1,137 @@
+<sc-page-header title="Reports" icon="bi-bar-chart-line-fill"
+  subtitle="Patients seen, revenue and doctor load across the clinic.">
+  <button class="btn btn-secondary" (click)="exportCsv()" [disabled]="!report">
+    <i class="bi bi-download"></i> Export doctor load
+  </button>
+</sc-page-header>
+
+<!-- Filters: one row above the charts -->
+<div class="card filters mb-4">
+  <div class="seg" role="group" aria-label="Date range">
+    <button type="button" *ngFor="let p of presets" [class.is-active]="preset === p.days" (click)="pick(p.days)">{{ p.label }}</button>
+  </div>
+  <div class="range">
+    <input type="date" class="form-control" [(ngModel)]="from" [max]="to" (change)="customRange()" aria-label="From">
+    <i class="bi bi-arrow-right"></i>
+    <input type="date" class="form-control" [(ngModel)]="to" [min]="from" (change)="customRange()" aria-label="To">
+  </div>
+</div>
+
+<div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4 sc-stagger">
+  <div class="col-6 col-xl">
+    <sc-stat-card label="Patients seen" [value]="report?.patientsSeen" icon="bi-people" tone="teal" hint="Distinct, completed visits" [loading]="loading"></sc-stat-card>
+  </div>
+  <div class="col-6 col-xl">
+    <sc-stat-card label="Consultations" [value]="report?.consultations" icon="bi-clipboard2-pulse" tone="violet" hint="Medical records written" [loading]="loading"></sc-stat-card>
+  </div>
+  <div class="col-6 col-xl">
+    <sc-stat-card label="New patients" [value]="report?.newPatients" icon="bi-person-plus" tone="sky" hint="Registered in range" [loading]="loading"></sc-stat-card>
+  </div>
+  <div class="col-6 col-xl">
+    <sc-stat-card label="Revenue collected" [value]="report?.revenue" icon="bi-cash-coin" tone="emerald" hint="Payments received" [loading]="loading"></sc-stat-card>
+  </div>
+  <div class="col-12 col-xl">
+    <sc-stat-card label="Outstanding" [value]="report?.outstanding" icon="bi-hourglass-split" tone="amber" hint="Still owed on open bills" [loading]="loading"></sc-stat-card>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header">Patients seen</div>
+      <div class="card-body">
+        <sc-skeleton *ngIf="loading" [rows]="4"></sc-skeleton>
+        <sc-empty-state *ngIf="!loading && report && !hasSeen" icon="bi-people" title="No completed visits"
+          message="No patients were seen in this date range."></sc-empty-state>
+        <div class="chart-box" *ngIf="!loading && report && hasSeen">
+          <canvas baseChart type="bar" [data]="seenData" [options]="seenOptions"
+                  aria-label="Bar chart of distinct patients seen per period"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-6">
+    <div class="card h-100">
+      <div class="card-header">Revenue collected</div>
+      <div class="card-body">
+        <sc-skeleton *ngIf="loading" [rows]="4"></sc-skeleton>
+        <sc-empty-state *ngIf="!loading && report && !hasRevenue" icon="bi-cash-coin" title="No payments received"
+          message="No revenue was collected in this date range."></sc-empty-state>
+        <div class="chart-box" *ngIf="!loading && report && hasRevenue">
+          <canvas baseChart type="line" [data]="revenueData" [options]="revenueOptions"
+                  aria-label="Line chart of revenue collected per period"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header d-flex align-items-center">
+        Doctor load
+        <button class="btn btn-sm btn-secondary ms-auto" (click)="showLoadTable = !showLoadTable">
+          <i class="bi" [ngClass]="showLoadTable ? 'bi-bar-chart' : 'bi-table'"></i>
+          {{ showLoadTable ? 'Chart' : 'Table' }}
+        </button>
+      </div>
+      <div class="card-body">
+        <sc-skeleton *ngIf="loading" [rows]="4"></sc-skeleton>
+
+        <sc-empty-state *ngIf="!loading && report && !activeDoctors" icon="bi-calendar2-x"
+          title="No appointments in this range" message="Pick a wider date range to see doctor load."></sc-empty-state>
+
+        <div *ngIf="!loading && activeDoctors && !showLoadTable" class="chart-box" [style.height.px]="loadChartHeight">
+          <canvas baseChart type="bar" [data]="loadData" [options]="loadOptions"
+                  aria-label="Stacked bar chart of appointments per doctor by status"></canvas>
+        </div>
+
+        <div class="table-responsive" *ngIf="!loading && report && activeDoctors && showLoadTable">
+          <table class="table table-hover">
+            <thead><tr><th>Doctor</th><th class="text-end">Appts</th><th class="text-end">Completed</th><th class="text-end">Upcoming</th><th class="text-end">Cancelled</th><th class="text-end">Revenue</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let d of report.doctorLoad">
+                <td><strong>{{ d.doctorName }}</strong><small class="d-block text-muted">{{ d.specialization }}</small></td>
+                <td class="text-end">{{ d.totalAppointments }}</td>
+                <td class="text-end">{{ d.completed }}</td>
+                <td class="text-end">{{ d.upcoming }}</td>
+                <td class="text-end">{{ d.cancelled }}</td>
+                <td class="text-end">{{ d.revenue | number: '1.0-2' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">Appointment outcomes</div>
+      <div class="card-body">
+        <sc-skeleton *ngIf="loading" [rows]="4"></sc-skeleton>
+        <p class="text-muted small" *ngIf="!loading && report && !statusTotal">No appointments in this range.</p>
+        <ul class="breakdown" *ngIf="!loading && report">
+          <li *ngFor="let s of report.appointmentStatus">
+            <div class="breakdown__row">
+              <sc-status [status]="s.status"></sc-status>
+              <span class="breakdown__n">{{ s.count }} <small>· {{ pct(s.count, statusTotal) }}%</small></span>
+            </div>
+            <div class="meter"><span [style.width.%]="pct(s.count, statusTotal)"></span></div>
+          </li>
+        </ul>
+
+        <div class="sc-section-title mt-4 mb-2">Bills (all time)</div>
+        <div class="bills" *ngIf="report">
+          <div *ngFor="let b of report.billStatus">
+            <sc-status [status]="b.status"></sc-status>
+            <strong>{{ b.count }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

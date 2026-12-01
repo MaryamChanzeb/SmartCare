@@ -1,0 +1,110 @@
+<div class="auth-page">
+
+  <div class="auth-hero">
+    <div class="auth-hero-content">
+      <div>
+        <a routerLink="/" class="auth-brand">
+          <span class="auth-brand__mark"><i class="bi bi-heart-pulse-fill"></i></span><span class="auth-brand__name">Smart<span>Care</span></span>
+        </a>
+        <h1>One clinic. <em>One connected patient journey.</em></h1>
+        <p>Registration, appointments, check-in, consultation, prescriptions, billing and payments — each step built on the last.</p>
+        <ul class="auth-steps">
+          <li><i class="bi bi-calendar2-check"></i> Book from live, conflict-free time slots</li>
+          <li><i class="bi bi-person-check"></i> Check in and join the doctor&apos;s queue</li>
+          <li><i class="bi bi-clipboard2-pulse"></i> Visit-by-visit history and prescriptions</li>
+          <li><i class="bi bi-wallet2"></i> Bills with full or partial payments</li>
+        </ul>
+      </div>
+      <div class="auth-foot">Role-based access for Admin, Receptionist, Doctor and Patient.</div>
+    </div>
+  </div>
+
+  <div class="auth-panel">
+
+    <a routerLink="/" class="auth-back"><i class="bi bi-arrow-left"></i> Back to home</a>
+
+    <div class="auth-card shadow-sm">
+
+      <h2>Welcome Back</h2>
+      <p class="auth-subtitle">Log in to your account</p>
+
+      <form [formGroup]="loginForm"
+            (ngSubmit)="onSubmit()">
+
+        <div class="mb-3">
+
+          <label class="form-label">
+            Email
+          </label>
+
+          <input type="email"
+                 class="form-control"
+                 placeholder="Enter Email"
+                 formControlName="email">
+          <div class="text-danger mt-1"
+               *ngIf="loginForm.get('email')?.touched &&
+loginForm.get('email')?.invalid">
+
+            Email is required.
+
+          </div>
+
+        </div>
+
+        <div class="mb-3">
+
+          <label class="form-label">
+            Password
+          </label>
+
+          <input type="password"
+                 class="form-control"
+                 placeholder="Enter Password"
+                 formControlName="password">
+          <div class="text-danger mt-1"
+               *ngIf="loginForm.get('password')?.touched &&
+loginForm.get('password')?.invalid">
+
+            Password is required.
+
+          </div>
+
+        </div>
+
+        <div class="d-flex justify-content-between mb-3">
+
+     <!---   <div class="form-check">
+
+            <input class="remember-checkbox"
+                   type="checkbox"
+                   formControlName="rememberMe">
+
+            <label class="form-check-label">
+              Remember Me
+            </label>
+
+          </div> -->
+
+          <a routerLink="/forgot-password">
+            Forgot Password?
+          </a>
+          
+        </div>
+
+        <button class="btn btn-primary w-100"
+                type="submit"
+                [disabled]="loginForm.invalid || submitting">
+
+          {{ submitting ? 'Logging in...' : 'Login' }}
+
+        </button>
+
+        
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>
