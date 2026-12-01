@@ -61,6 +61,8 @@ dotnet run --launch-profile https
 
 On first start the API applies a small, additive schema upgrade (see `SmartClinicManagement.Persistence/Schema/SchemaUpgrader.cs`). To apply it by hand instead, run `SmartClinicManagement.Persistence/Scripts/2026-12-workflow-upgrade.sql`.
 
+The upgrade also adds **foreign keys** between users, patients, doctors, appointments, medical records, prescriptions, bills and payments, so a record can never point at a patient or doctor that doesn't exist. If your database already contains such broken rows, the API logs a `WARNING` naming the affected table and skips that key. Run `SmartClinicManagement.Persistence/Scripts/2026-12-repair-orphaned-records.sql` once and restart the API. The script repairs what it can and moves the rest into `orphan_*` archive tables; nothing is permanently deleted.
+
 If the browser warns about the HTTPS certificate, run `dotnet dev-certs https --trust` once.
 
 ### 3. Start the frontend
