@@ -1,0 +1,12 @@
+# Keep the build context small and secrets out of the image.
+**/bin/
+**/obj/
+**/.vs/
+**/node_modules/
+**/dist/
+**/.angular/
+SmartClinicManagement.UI/
+**/appsettings.Local.json
+**/*.user
+.git/
+*.zip

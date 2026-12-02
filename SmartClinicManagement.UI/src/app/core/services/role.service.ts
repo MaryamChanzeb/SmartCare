@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -10,7 +11,7 @@ import { RoleModel, CreateRoleModel } from '../models/role.model';
 })
 export class RoleService {
 
-  private apiUrl = 'https://localhost:7006/api/Roles';
+  private apiUrl = `${environment.apiUrl}/Roles`;
 
   constructor(private http: HttpClient) { }
 

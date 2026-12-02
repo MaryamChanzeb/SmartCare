@@ -89,17 +89,46 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.Zero
         };
     });
+// Allowed browser origins: the local dev server plus any deployed
+// frontends from configuration, e.g. on the host:
+//   Cors__AllowedOrigins__0=https://smartcare.vercel.app
+//   Cors__AllowedOrigins__1=https://*.vercel.app   (preview deployments)
+var corsOrigins = new List<string>
+{
+    "http://localhost:50704",
+    "https://localhost:50704",
+    // `npm start` serves on 127.0.0.1, which is a different origin.
+    "http://127.0.0.1:50704"
+};
+corsOrigins.AddRange(
+    (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>())
+        .Select(o => o.Trim().TrimEnd('/'))
+        .Where(o => o.Length > 0));
+
+bool IsAllowedOrigin(string origin)
+{
+    foreach (var allowed in corsOrigins)
+    {
+        if (string.Equals(allowed, origin, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        // "https://*.vercel.app" matches https://anything.vercel.app
+        var star = allowed.IndexOf("://*.", StringComparison.Ordinal);
+        if (star > 0 &&
+            Uri.TryCreate(origin, UriKind.Absolute, out var uri) &&
+            origin.StartsWith(allowed[..(star + 3)], StringComparison.OrdinalIgnoreCase) &&
+            uri.Host.EndsWith(allowed[(star + 4)..], StringComparison.OrdinalIgnoreCase))
+            return true;
+    }
+    return false;
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularClient", policy =>
     {
         policy
-            .WithOrigins(
-                "http://localhost:50704",
-                "https://localhost:50704",
-                // `npm start` serves on 127.0.0.1, which is a different origin.
-                "http://127.0.0.1:50704"
-            )
+            .SetIsOriginAllowed(IsAllowedOrigin)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();

@@ -25,4 +25,9 @@
     <ProjectReference Include="..\SmartClinicManagement.Persistence\SmartClinicManagement.Persistence.csproj" />
   </ItemGroup>
 
+  <!-- Local secrets stay on the developer machine: never copied to publish output. -->
+  <ItemGroup>
+    <Content Update="appsettings.Local.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>

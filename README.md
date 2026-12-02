@@ -85,6 +85,26 @@ npm run build          # output in dist/
 dotnet build SmartCare.sln
 ```
 
+## Deployment
+
+SmartCare has three parts, and each needs its own host:
+
+| Part | Where | Notes |
+|---|---|---|
+| Angular frontend | **Vercel** | Root directory `SmartClinicManagement.UI`; `vercel.json` sets the build command, output folder and SPA routing |
+| .NET API | A Docker host such as **Render** | Vercel cannot run .NET; build with the root `Dockerfile` |
+| MySQL 8 | A managed MySQL such as **Aiven** or **Railway** | Import your schema and data with `mysqldump` |
+
+Configuration is passed as environment variables, never committed:
+
+- **Vercel:** `API_URL=https://<your-api-host>/api` (read at build time by `scripts/set-env.mjs`)
+- **API host:**
+  - `ConnectionStrings__DefaultConnection`
+  - `Jwt__Key`
+  - `Cors__AllowedOrigins__0=https://<your-app>.vercel.app`
+  - optional `Cors__AllowedOrigins__1=https://*.vercel.app` for preview deployments
+  - `EmailSettings__*` for email
+
 ## Project structure
 
 ```

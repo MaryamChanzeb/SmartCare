@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -13,7 +14,7 @@ import {
 })
 export class MedicalRecordService {
 
-  private apiUrl = 'https://localhost:7006/api/MedicalRecords';
+  private apiUrl = `${environment.apiUrl}/MedicalRecords`;
 
   constructor(private http: HttpClient) { }
 

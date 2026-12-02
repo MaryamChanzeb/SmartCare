@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -15,7 +16,7 @@ function unwrapValues(value: any): any {
 })
 export class DashboardService {
 
-  private apiUrl = 'https://localhost:7006/api/Dashboard';
+  private apiUrl = `${environment.apiUrl}/Dashboard`;
 
   constructor(private http: HttpClient) { }
 
