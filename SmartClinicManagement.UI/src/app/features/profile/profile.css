@@ -13,7 +13,7 @@
   }
 
   .page-header p {
-    color: #6c757d;
+    color: var(--sc-muted);
     font-size: 16px;
   }
 
@@ -23,13 +23,13 @@
   justify-content: center;
   align-items: center;
   gap: 15px;
-  color: #0d6efd;
+  color: var(--sc-primary);
   font-size: 18px;
 }
 
 .error-state {
   background: #fff3f3;
-  color: #dc3545;
+  color: var(--sc-danger);
   border-radius: 10px;
   padding: 18px 24px;
 }
@@ -41,7 +41,7 @@
 }
 
 .profile-banner {
-  background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+  background: radial-gradient(420px 200px at 95% -20%, rgba(134, 239, 172, .35), transparent 70%), linear-gradient(135deg, #0b4f4a 0%, #0d9488 60%, #1e3a8a 140%);
   padding: 30px;
   display: flex;
   align-items: center;
@@ -88,7 +88,7 @@
 }
 
 .info-label {
-  color: #6c757d;
+  color: var(--sc-muted);
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.3px;
@@ -96,7 +96,7 @@
 
 .info-value {
   font-size: 16px;
-  color: #212529;
+  color: var(--sc-ink);
 }
 
 .edit-btn {
@@ -106,7 +106,7 @@
 }
 
 .locked-note {
-  color: #6c757d;
+  color: var(--sc-muted);
   font-size: 13px;
   margin-bottom: 16px;
 }

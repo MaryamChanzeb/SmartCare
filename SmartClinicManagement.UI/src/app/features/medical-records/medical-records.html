@@ -1,15 +1,6 @@
 <div class="records-page">
 
-  <div class="page-header">
-
-    <div>
-      <h1>Medical Records</h1>
-
-      <p>
-        Search a patient's medical history, or a doctor's records
-      </p>
-    </div>
-
+  <sc-page-header title="Medical Records" icon="bi-journal-medical" subtitle="Search a patient's medical history, or a doctor's records">
     <button class="btn btn-primary"
             *ngIf="hasSearched && canAddRecord"
             (click)="openCreateForm()">
@@ -19,8 +10,7 @@
       Add Record
 
     </button>
-
-  </div>
+  </sc-page-header>
 
 
   <div class="alert alert-warning" *ngIf="linkWarning">

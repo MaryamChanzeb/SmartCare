@@ -1,16 +1,7 @@
 <div class="roles-page">
 
-  <div class="page-header">
-
-    <div>
-      <h1>Roles</h1>
-      <h3>Total Roles: {{ roles.length }}</h3>
-
-      <p>
-        Manage system roles
-      </p>
-    </div>
-
+  <sc-page-header title="Roles" icon="bi-shield-lock-fill" subtitle="Manage system roles">
+    <span class="count-chip"><strong>{{ roles.length }}</strong> roles</span>
     <button class="btn btn-primary"
             (click)="openCreateForm()">
 
@@ -19,8 +10,7 @@
       Add Role
 
     </button>
-
-  </div>
+  </sc-page-header>
 
 
   <!-- FORM -->

@@ -1,16 +1,7 @@
 <div class="billing-page">
 
-  <div class="page-header">
-
-    <div>
-      <h1>Billing</h1>
-      <h3>Total Bills: {{ bills.length }}</h3>
-
-      <p>
-        Manage patient bills and invoices
-      </p>
-    </div>
-
+  <sc-page-header title="Billing" icon="bi-receipt" subtitle="Manage patient bills and invoices">
+    <span class="count-chip"><strong>{{ bills.length }}</strong> bills</span>
     <button class="btn btn-primary"
             *ngIf="canManageBilling"
             (click)="openCreateForm()">
@@ -20,8 +11,7 @@
       Create Bill
 
     </button>
-
-  </div>
+  </sc-page-header>
 
 
   <!-- FORM -->

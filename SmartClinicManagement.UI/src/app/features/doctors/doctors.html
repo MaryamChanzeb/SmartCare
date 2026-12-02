@@ -1,16 +1,7 @@
 <div class="doctors-page">
 
-  <div class="page-header">
-
-    <div>
-      <h1>Doctors</h1>
-      <h3>Total Doctors: {{ doctors.length }}</h3>
-
-      <p>
-        Manage clinic doctors
-      </p>
-    </div>
-
+  <sc-page-header title="Doctors" icon="bi-heart-pulse-fill" subtitle="Manage clinic doctors">
+    <span class="count-chip"><strong>{{ doctors.length }}</strong> doctors</span>
     <button class="btn btn-primary"
             (click)="openCreateForm()">
 
@@ -19,8 +10,7 @@
       Add Doctor
 
     </button>
-
-  </div>
+  </sc-page-header>
 
 
   <div class="alert alert-danger d-flex justify-content-between align-items-center"

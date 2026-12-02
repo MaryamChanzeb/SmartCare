@@ -614,3 +614,65 @@ h1, h2, h3, h4, h5, h6 {
 .sc-panel__head h2 { font-size: 1rem; margin: 0; }
 .sc-panel__head a { font-size: .8rem; font-weight: 600; color: var(--sc-primary-600); text-decoration: none; }
 .sc-panel__head a:hover { text-decoration: underline; }
+
+/* ---------- Page header count chip (converted legacy headers) ---------- */
+.count-chip {
+  display: inline-flex; align-items: center; gap: .35rem;
+  padding: .45rem .85rem; border-radius: 12px;
+  background: #fff; border: 1px solid var(--sc-line);
+  font-size: .82rem; font-weight: 600; color: var(--sc-muted);
+  box-shadow: var(--sc-shadow-xs);
+}
+.count-chip strong { font-family: var(--sc-font-display); font-size: 1rem; color: var(--sc-primary-700); }
+
+.back-link { display: inline-flex; align-items: center; gap: .35rem; padding: 0 !important; margin-bottom: .75rem; font-weight: 600; color: var(--sc-primary-600) !important; text-decoration: none; }
+.back-link:hover { color: var(--sc-primary-700) !important; transform: translateX(-3px); }
+
+/* ---------- Soft action buttons inside tables & lists ----------
+   Tinted at rest, solid on hover — keeps dense tables calm. */
+.table .btn-primary, .table .btn-success, .table .btn-danger, .table .btn-warning, .table .btn-info, .table .btn-secondary {
+  box-shadow: none; border-width: 1px;
+}
+.table .btn-primary { --bs-btn-bg: #ccfbf1; --bs-btn-color: var(--sc-primary-700); --bs-btn-border-color: #99f6e4; --bs-btn-hover-bg: var(--sc-primary); --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: var(--sc-primary); }
+.table .btn-success { --bs-btn-bg: #dcfce7; --bs-btn-color: #166534; --bs-btn-border-color: #bbf7d0; --bs-btn-hover-bg: #16a34a; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #16a34a; }
+.table .btn-danger { --bs-btn-bg: #ffe4e6; --bs-btn-color: #be123c; --bs-btn-border-color: #fecdd3; --bs-btn-hover-bg: var(--sc-danger); --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: var(--sc-danger); }
+.table .btn-warning { --bs-btn-bg: #fef3c7; --bs-btn-color: #b45309; --bs-btn-border-color: #fde68a; --bs-btn-hover-bg: #f59e0b; --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #f59e0b; }
+.table .btn-info { --bs-btn-bg: #e0e7ff; --bs-btn-color: var(--sc-navy); --bs-btn-border-color: #c7d2fe; --bs-btn-hover-bg: var(--sc-navy); --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: var(--sc-navy); }
+.table .btn:hover { transform: translateY(-1px); }
+
+/* Table rows lift into the mint surface on hover */
+.table-hover > tbody > tr:hover > * { --bs-table-bg-state: var(--sc-mint); }
+
+/* Status badges use the mockup chip colours */
+.badge.bg-success, .badge.text-bg-success { background: #dcfce7 !important; color: #166534 !important; }
+.badge.bg-warning, .badge.text-bg-warning { background: #fef3c7 !important; color: #b45309 !important; }
+.badge.bg-info, .badge.text-bg-info, .badge.bg-primary, .badge.text-bg-primary { background: #dbeafe !important; color: #1e40af !important; }
+.badge.bg-danger, .badge.text-bg-danger { background: #ffe4e6 !important; color: #be123c !important; }
+
+/* ---------- Detail banners (patient / doctor / profile) ----------
+   Headings are navy globally; inside the teal banners they must stay white. */
+.summary-banner, .profile-banner, .details-banner { position: relative; overflow: hidden; }
+.summary-banner :is(h1, h2, h3, h4, h5), .profile-banner :is(h1, h2, h3, h4, h5), .details-banner :is(h1, h2, h3, h4, h5) { color: #fff !important; }
+.summary-banner::after, .profile-banner::after, .details-banner::after {
+  content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%;
+  background: rgba(255, 255, 255, .07); pointer-events: none;
+}
+
+/* ---------- Find-a-doctor cards ---------- */
+.doctor-card { transition: transform .3s var(--sc-ease), box-shadow .3s var(--sc-ease), border-color .3s !important; }
+.doctor-card:hover { transform: translateY(-5px); box-shadow: 0 22px 40px -22px rgba(11, 79, 74, .45) !important; border-color: #99e2d8 !important; }
+.doctor-card .card-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: .5rem; width: 100%; }
+.doctor-card .card-actions .btn { white-space: nowrap; padding-inline: .5rem; font-size: .78rem; }
+
+/* ---------- Legacy empty states ("No … Found") ---------- */
+.route-host .empty-state {
+  display: flex !important; flex-direction: column; align-items: center; gap: .75rem;
+  padding: 2.5rem 1rem !important; color: var(--sc-muted) !important; font-weight: 600; font-size: .9rem !important;
+  text-align: center;
+}
+.route-host .empty-state::before {
+  content: '\F42D'; /* bi-inbox */
+  font-family: 'bootstrap-icons'; font-weight: normal;
+  width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; font-size: 1.5rem;
+  color: var(--sc-primary-600); background: linear-gradient(135deg, #ccfbf1, var(--sc-mint)); border: 1px dashed #99e2d8;
+}

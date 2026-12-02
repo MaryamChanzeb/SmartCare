@@ -12,7 +12,7 @@
   }
 
   .page-header p {
-    color: #6c757d;
+    color: var(--sc-muted);
     font-size: 16px;
   }
 
@@ -38,7 +38,7 @@
   justify-content: center;
   align-items: center;
   gap: 15px;
-  color: #0d6efd;
+  color: var(--sc-primary);
   font-size: 18px;
 }
 
@@ -65,14 +65,14 @@
   .doctor-card h3 {
     font-size: 18px;
     margin: 14px 0 8px 0;
-    color: #212529;
+    color: var(--sc-ink);
   }
 
 .doctor-avatar {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: #0d6efd;
+  background: var(--sc-primary);
   color: white;
   display: flex;
   align-items: center;
@@ -83,7 +83,7 @@
 
 .specialization-pill {
   background: #e7f1ff;
-  color: #0d6efd;
+  color: var(--sc-primary);
   padding: 4px 12px;
   border-radius: 20px;
   font-size: 13px;
@@ -91,7 +91,7 @@
 }
 
 .qualification {
-  color: #6c757d;
+  color: var(--sc-muted);
   font-size: 14px;
   margin: 10px 0 0 0;
 }
@@ -102,7 +102,7 @@
   gap: 6px;
   margin: 16px 0;
   font-size: 13px;
-  color: #6c757d;
+  color: var(--sc-muted);
   text-align: left;
 }
 
@@ -114,7 +114,7 @@
   grid-column: 1 / -1;
   text-align: center;
   padding: 60px 20px;
-  color: #6c757d;
+  color: var(--sc-muted);
 }
 
 .card-actions {

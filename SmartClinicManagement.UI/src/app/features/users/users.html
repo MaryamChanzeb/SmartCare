@@ -1,16 +1,7 @@
 <div class="users-page">
 
-  <div class="page-header">
-
-    <div>
-      <h1>Users</h1>
-      <h3>Total Users: {{ users.length }}</h3>
-
-      <p>
-        Manage system users
-      </p>
-    </div>
-
+  <sc-page-header title="Users" icon="bi-person-badge-fill" subtitle="Manage system users">
+    <span class="count-chip"><strong>{{ users.length }}</strong> users</span>
     <button class="btn btn-primary"
             (click)="openCreateForm()">
 
@@ -19,8 +10,7 @@
       Add User
 
     </button>
-
-  </div>
+  </sc-page-header>
 
 
   <div class="alert alert-danger d-flex justify-content-between align-items-center"

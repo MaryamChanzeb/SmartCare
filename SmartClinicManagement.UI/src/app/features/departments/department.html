@@ -1,16 +1,7 @@
 <div class="department-page">
 
-  <div class="page-header">
-
-    <div>
-      <h1>Departments</h1>
-      <h3>Total Departments: {{ departments.length }}</h3>
-
-      <p>
-        Manage clinic departments
-      </p>
-    </div>
-
+  <sc-page-header title="Departments" icon="bi-building" subtitle="Manage clinic departments">
+    <span class="count-chip"><strong>{{ departments.length }}</strong> departments</span>
     <button class="btn btn-primary"
             (click)="openCreateForm()">
 
@@ -19,8 +10,7 @@
       Add Department
 
     </button>
-
-  </div>
+  </sc-page-header>
 
 
   <!-- FORM -->

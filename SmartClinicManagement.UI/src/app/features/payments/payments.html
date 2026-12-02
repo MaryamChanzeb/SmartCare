@@ -1,16 +1,7 @@
 <div class="payments-page">
 
-  <div class="page-header">
-
-    <div>
-      <h1>Payments</h1>
-      <h3>Total Payments: {{ payments.length }}</h3>
-
-      <p>
-        Record and track patient payments
-      </p>
-    </div>
-
+  <sc-page-header title="Payments" icon="bi-cash-coin" subtitle="Record and track patient payments">
+    <span class="count-chip"><strong>{{ payments.length }}</strong> payments</span>
     <button class="btn btn-primary"
             *ngIf="canRecordPayment"
             (click)="openRecordForm()">
@@ -20,8 +11,7 @@
       Record Payment
 
     </button>
-
-  </div>
+  </sc-page-header>
 
 
   <!-- FORM -->

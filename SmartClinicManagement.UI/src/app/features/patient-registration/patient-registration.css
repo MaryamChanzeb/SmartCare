@@ -13,7 +13,7 @@
   }
 
   .page-header p {
-    color: #6c757d;
+    color: var(--sc-muted);
     font-size: 16px;
   }
 
@@ -25,7 +25,7 @@
 
 .section-title {
   font-size: 18px;
-  color: #212529;
+  color: var(--sc-ink);
   margin: 20px 0 16px 0;
   padding-bottom: 8px;
   border-bottom: 2px solid #e7f1ff;

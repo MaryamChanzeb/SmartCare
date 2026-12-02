@@ -1,21 +1,10 @@
 <div class="prescriptions-page">
 
-  <div class="page-header">
-
-    <div>
-      <button class="btn btn-link back-link" (click)="backToRecords()">
+  <button class="btn btn-link back-link" (click)="backToRecords()">
         <i class="bi bi-arrow-left"></i> Back to Medical Records
       </button>
 
-      <h1>Prescriptions</h1>
-
-      <p *ngIf="record">
-        For medical record #{{ record.recordID }}
-        <span *ngIf="record.diagnosis"> — {{ record.diagnosis }}</span>
-      </p>
-
-    </div>
-
+  <sc-page-header title="Prescriptions" icon="bi-capsule" [subtitle]="record ? 'For medical record #' + record.recordID + (record.diagnosis ? ' — ' + record.diagnosis : '') : ''">
     <button class="btn btn-primary"
             *ngIf="canManagePrescriptions"
             (click)="openCreateForm()">
@@ -25,8 +14,7 @@
       Add Prescription
 
     </button>
-
-  </div>
+  </sc-page-header>
 
 
   <!-- FORM -->

@@ -1,16 +1,7 @@
 <div class="patients-page">
 
-  <div class="page-header">
-
-    <div>
-      <h1>Patients</h1>
-      <h3>Total Patients: {{ patients.length }}</h3>
-
-      <p>
-        Manage clinic patients
-      </p>
-    </div>
-
+  <sc-page-header title="Patients" icon="bi-people-fill" subtitle="Manage clinic patients">
+    <span class="count-chip"><strong>{{ patients.length }}</strong> patients</span>
     <!-- New patients are created via Register Patient — this screen only
          edits/deletes existing patients. -->
     <a class="btn btn-primary"
@@ -22,8 +13,7 @@
       Register Patient
 
     </a>
-
-  </div>
+  </sc-page-header>
 
 
   <div class="alert alert-danger d-flex justify-content-between align-items-center"
