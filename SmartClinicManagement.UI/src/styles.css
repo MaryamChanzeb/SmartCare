@@ -676,3 +676,103 @@ h1, h2, h3, h4, h5, h6 {
   width: 60px; height: 60px; border-radius: 18px; display: grid; place-items: center; font-size: 1.5rem;
   color: var(--sc-primary-600); background: linear-gradient(135deg, #ccfbf1, var(--sc-mint)); border: 1px dashed #99e2d8;
 }
+
+/* ==========================================================================
+   Mobile (phones ≤ 767px)
+   ========================================================================== */
+@media (max-width: 767.98px) {
+
+  /* ---- Tables become stacked cards (labels from ResponsiveTableDirective) ---- */
+  .table:not(.table-no-stack) thead { display: none; }
+  .table:not(.table-no-stack),
+  .table:not(.table-no-stack) tbody,
+  .table:not(.table-no-stack) tr,
+  .table:not(.table-no-stack) td { display: block; width: 100%; }
+
+  .table:not(.table-no-stack) tbody tr {
+    margin: .75rem;
+    width: auto;
+    padding: .35rem .25rem;
+    background: #fff;
+    border: 1px solid var(--sc-line);
+    border-radius: 14px;
+    box-shadow: var(--sc-shadow-xs);
+  }
+
+  .table:not(.table-no-stack) > tbody > tr > td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .5rem .85rem !important;
+    border: 0 !important;
+    border-bottom: 1px dashed var(--sc-line-soft) !important;
+    text-align: right;
+    min-height: 2.4rem;
+  }
+
+  .table:not(.table-no-stack) > tbody > tr > td:last-child { border-bottom: 0 !important; }
+
+  .table:not(.table-no-stack) > tbody > tr > td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    max-width: 45%;
+    text-align: left;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sc-faint);
+  }
+
+  /* Cells without a heading (e.g. an unlabeled index column) drop the label. */
+  .table:not(.table-no-stack) > tbody > tr > td[data-label=""]::before { display: none; }
+
+  /* Action cells: buttons wrap and stay tappable. */
+  .table:not(.table-no-stack) td .action-buttons,
+  .table:not(.table-no-stack) td.action-cell,
+  .table:not(.table-no-stack) td.actions-col { flex-wrap: wrap; justify-content: flex-end; }
+  .table:not(.table-no-stack) td .btn { min-height: 34px; }
+
+  /* Single-cell "empty"/colspan rows stay plain. */
+  .table:not(.table-no-stack) td[colspan] { justify-content: center; text-align: center; }
+  .table:not(.table-no-stack) td[colspan]::before { display: none; }
+
+  .table-responsive, .table-scroll, .card .table-responsive { border: 0; overflow: visible; background: transparent; }
+  .table-hover > tbody > tr:hover > * { --bs-table-bg-state: transparent; }
+
+  /* ---- Typography & spacing ---- */
+  .sc-page-header h1, .route-host .page-header h1 { font-size: 1.3rem !important; }
+  .card-header { padding: .85rem 1rem; }
+  .card-body { padding: 1rem; }
+  .list-toolbar { padding: .65rem .75rem; }
+  .list-toolbar .form-select { flex: 1 1 140px; min-width: 0; }
+
+  /* Long money values fit half-width tiles. */
+  .sc-stat__value, .kpi__value { font-size: 1.3rem !important; word-break: break-word; }
+
+  /* Drawers & modals use the full width. */
+  .drawer { width: 100vw; }
+  .modal-dialog { margin: .75rem; }
+
+  /* Comfortable tap targets. */
+  .btn { min-height: 40px; }
+  .btn-sm { min-height: 34px; }
+  .form-control, .form-select { min-height: 44px; font-size: 16px; } /* 16px stops iOS zoom-on-focus */
+}
+
+@media (max-width: 767.98px) {
+  /* Label left, all cell content grouped on the right (buttons, multi-part text). */
+  .table:not(.table-no-stack) > tbody > tr > td {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    column-gap: .4rem;
+  }
+  .table:not(.table-no-stack) > tbody > tr > td::before { margin-right: auto; }
+
+  /* The row-number column adds nothing on a card. */
+  .table:not(.table-no-stack) > tbody > tr > td[data-label="#"] { display: none; }
+
+  .table:not(.table-no-stack) td .btn { white-space: nowrap; }
+  .table:not(.table-no-stack) td .action-buttons { gap: .4rem; }
+}

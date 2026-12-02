@@ -64,6 +64,7 @@ import {
   MoneyPipe,
   VisitMix
 } from './shared/ui/emerald-components';
+import { ResponsiveTableDirective } from './shared/ui/responsive-table.directive';
 
 @NgModule({
 
@@ -122,7 +123,8 @@ import {
     Kpi,
     AppointmentsTrend,
     VisitMix,
-    MoneyPipe
+    MoneyPipe,
+    ResponsiveTableDirective
 
   ],
 

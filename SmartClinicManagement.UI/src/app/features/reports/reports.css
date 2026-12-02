@@ -19,3 +19,11 @@
 .bills { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .bills > div { display: flex; justify-content: space-between; align-items: center; padding: .5rem .65rem; border: 1px solid var(--sc-line); border-radius: 10px; }
 .bills strong { color: var(--sc-ink); }
+
+@media (max-width: 767.98px) {
+  .filters { flex-direction: column; align-items: stretch; }
+  .seg { justify-content: space-between; }
+  .seg button { flex: 1; padding-inline: .4rem; }
+  .range { width: 100%; }
+  .range .form-control { flex: 1; min-width: 0; width: auto; }
+}

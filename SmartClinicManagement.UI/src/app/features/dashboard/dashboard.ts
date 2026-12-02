@@ -153,7 +153,18 @@ export class Dashboard implements OnInit {
     }
   }
 
+  // Cached: a fresh array of objects per change detection made *ngFor
+  // rebuild every routerLink on each pass (NG0103 loop).
+  private quickActionsCache?: { role: string; items: { label: string; icon: string; link: string; query?: Record<string, string> }[] };
+
   get quickActions(): { label: string; icon: string; link: string; query?: Record<string, string> }[] {
+    if (this.quickActionsCache?.role !== this.role) {
+      this.quickActionsCache = { role: this.role, items: this.buildQuickActions() };
+    }
+    return this.quickActionsCache.items;
+  }
+
+  private buildQuickActions(): { label: string; icon: string; link: string; query?: Record<string, string> }[] {
     if (this.isDoctorRole) return [
       { label: 'Patient Queue', icon: 'bi-person-lines-fill', link: '/queue' },
       { label: 'My Patients', icon: 'bi-people', link: '/patients' },

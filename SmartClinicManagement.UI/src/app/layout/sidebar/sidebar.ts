@@ -30,9 +30,15 @@ export class Sidebar {
   role: string;
   fullName = localStorage.getItem('fullName') || 'User';
 
+  // Built once. A getter returned new objects on every change detection,
+  // so *ngFor recreated every routerLink each pass (NG0103 loop).
+  groups: NavGroup[] = [];
+
   constructor(private authService: AuthService) {
 
     this.role = this.authService.getRole();
+
+    this.groups = this.buildGroups();
 
   }
 
@@ -58,7 +64,7 @@ export class Sidebar {
 
   // Navigation per role. Every link that existed before is kept; the new
   // workflow pages (check-in desk, queue, health record, reports) are added.
-  get groups(): NavGroup[] {
+  private buildGroups(): NavGroup[] {
     const home: NavGroup = {
       title: 'Overview',
       items: [{ label: 'Dashboard', icon: 'bi-grid-1x2-fill', link: '/dashboard' }]
