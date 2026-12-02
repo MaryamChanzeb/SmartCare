@@ -1,9 +1,8 @@
 <aside class="sidebar" [class.is-collapsed]="shell.collapsed()">
 
   <div class="sidebar__brand">
-    <a routerLink="/dashboard" class="brand-link">
-      <span class="brand-mark"><i class="bi bi-heart-pulse-fill"></i></span>
-      <span class="brand-text">Smart<span>Care</span></span>
+    <a routerLink="/dashboard" class="brand-link" aria-label="SmartCare dashboard">
+      <sc-logo [inverse]="true" [compact]="shell.collapsed()"></sc-logo>
     </a>
     <button type="button" class="collapse-btn d-none d-lg-grid" (click)="shell.toggleCollapsed()"
             [attr.aria-label]="shell.collapsed() ? 'Expand sidebar' : 'Collapse sidebar'">

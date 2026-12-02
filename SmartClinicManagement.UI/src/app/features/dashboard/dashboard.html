@@ -45,35 +45,37 @@
 
   <ng-container *ngIf="!loading && !errorMessage && isAdminRole && stats">
 
-    <div class="row g-3 mb-3 sc-stagger">
-      <div class="col-6 col-lg-4 col-xxl-2">
-        <a routerLink="/users" class="stat-link"><sc-stat-card label="Users" [value]="stats.totalUsers" icon="bi-people-fill" tone="violet" [clickable]="true"></sc-stat-card></a>
+    <!-- KPI row (mockup) -->
+    <div class="row g-3 mb-4 sc-stagger">
+      <div class="col-6 col-xl-3">
+        <a routerLink="/appointments" class="stat-link"><sc-kpi label="Appointments this week" [value]="appointmentsThisWeek" icon="bi-calendar-check" tone="teal"
+          [trend]="appointmentsTrend" trendHint="vs last week"></sc-kpi></a>
       </div>
-      <div class="col-6 col-lg-4 col-xxl-2">
-        <a routerLink="/departments" class="stat-link"><sc-stat-card label="Departments" [value]="stats.totalDepartments" icon="bi-building" tone="sky" [clickable]="true"></sc-stat-card></a>
+      <div class="col-6 col-xl-3">
+        <a routerLink="/patients" class="stat-link"><sc-kpi label="Patients" [value]="stats.totalPatients" icon="bi-people" tone="navy"></sc-kpi></a>
       </div>
-      <div class="col-6 col-lg-4 col-xxl-2">
-        <a routerLink="/doctors" class="stat-link"><sc-stat-card label="Doctors" [value]="stats.totalDoctors" icon="bi-heart-pulse-fill" tone="emerald" [clickable]="true"></sc-stat-card></a>
+      <div class="col-6 col-xl-3">
+        <a routerLink="/payments" class="stat-link"><sc-kpi label="Revenue" [value]="stats.totalRevenue" [money]="true" icon="bi-cash-coin" tone="green"
+          [trend]="revenueTrend" trendHint="this month vs last month"></sc-kpi></a>
       </div>
-      <div class="col-6 col-lg-4 col-xxl-2">
-        <a routerLink="/patients" class="stat-link"><sc-stat-card label="Patients" [value]="stats.totalPatients" icon="bi-clipboard2-pulse-fill" tone="amber" [clickable]="true"></sc-stat-card></a>
-      </div>
-      <div class="col-6 col-lg-4 col-xxl-2">
-        <a routerLink="/appointments" class="stat-link"><sc-stat-card label="Appointments" [value]="stats.totalAppointments" icon="bi-calendar-check-fill" tone="teal" [clickable]="true"></sc-stat-card></a>
-      </div>
-      <div class="col-6 col-lg-4 col-xxl-2">
-        <a routerLink="/payments" class="stat-link"><sc-stat-card label="Total Revenue" [value]="stats.totalRevenue" prefix="$" icon="bi-cash-coin" tone="slate" [clickable]="true"></sc-stat-card></a>
+      <div class="col-6 col-xl-3">
+        <a routerLink="/doctors" class="stat-link"><sc-kpi label="Active Doctors" [value]="activeDoctors" icon="bi-heart-pulse" tone="violet"></sc-kpi></a>
       </div>
     </div>
+
+    <ng-container *ngTemplateOutlet="insights"></ng-container>
+    <ng-container *ngTemplateOutlet="todayAndActions"></ng-container>
 
     <!-- Today across the clinic (workflow) -->
     <div class="today-strip card mb-4">
       <div class="today-strip__title"><i class="bi bi-activity"></i> Clinic right now</div>
+      <a routerLink="/users" class="today-strip__item"><span>{{ stats.totalUsers }}</span>users</a>
+      <a routerLink="/departments" class="today-strip__item"><span>{{ stats.totalDepartments }}</span>departments</a>
       <a routerLink="/appointments" class="today-strip__item"><span>{{ stats.todayAppointments ?? 0 }}</span>appointments today</a>
       <a routerLink="/appointments" class="today-strip__item"><span>{{ stats.checkedInAppointments ?? 0 }}</span>patients waiting</a>
       <a routerLink="/billing" class="today-strip__item"><span>{{ stats.generatedBills ?? 0 }}</span>bills to issue</a>
       <a routerLink="/billing" class="today-strip__item"><span>{{ stats.partiallyPaidBills ?? 0 }}</span>partially paid</a>
-      <a routerLink="/billing" class="today-strip__item warn"><span>{{ (stats.outstandingAmount ?? 0) | currency }}</span>outstanding</a>
+      <a routerLink="/billing" class="today-strip__item warn"><span>{{ (stats.outstandingAmount ?? 0) | money }}</span>outstanding</a>
       <a routerLink="/reports" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-bar-chart-line"></i> Reports</a>
     </div>
 
@@ -183,33 +185,6 @@
     </div>
 
 
-    <div class="quick-links card">
-
-      <div class="card-header">
-        <h2>Quick Actions</h2>
-      </div>
-
-      <div class="card-body quick-links-body">
-
-        <a routerLink="/appointments" class="quick-link">
-          <i class="bi bi-calendar-check-fill"></i> Appointments
-        </a>
-
-        <a routerLink="/patients" class="quick-link">
-          <i class="bi bi-clipboard2-pulse-fill"></i> Patients
-        </a>
-
-        <a routerLink="/billing" class="quick-link">
-          <i class="bi bi-receipt"></i> Billing
-        </a>
-
-        <a routerLink="/payments" class="quick-link">
-          <i class="bi bi-cash-coin"></i> Payments
-        </a>
-
-      </div>
-
-    </div>
 
   </ng-container>
 
@@ -245,6 +220,8 @@
       </a>
 
     </div>
+
+    <ng-container *ngTemplateOutlet="insights"></ng-container>
 
 
     <!-- Live queue (checked-in patients) -->
@@ -300,29 +277,7 @@
     </div>
 
 
-    <div class="quick-links card">
-
-      <div class="card-header">
-        <h2>Quick Actions</h2>
-      </div>
-
-      <div class="card-body quick-links-body">
-
-        <a routerLink="/appointments" class="quick-link">
-          <i class="bi bi-calendar-check-fill"></i> My Appointments
-        </a>
-
-        <a routerLink="/patients" class="quick-link">
-          <i class="bi bi-people-fill"></i> My Patients
-        </a>
-
-        <a routerLink="/medical-records" class="quick-link">
-          <i class="bi bi-journal-medical"></i> Medical Records
-        </a>
-
-      </div>
-
-    </div>
+    <ng-container *ngTemplateOutlet="actionsOnly"></ng-container>
 
   </ng-container>
 
@@ -360,12 +315,14 @@
       <a routerLink="/billing" class="stat-card stat-orange">
         <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
         <div class="stat-info">
-          <span class="stat-value">{{ receptionistPendingAmount | currency }}</span>
+          <span class="stat-value">{{ receptionistPendingAmount | money }}</span>
           <span class="stat-label">Pending Amount</span>
         </div>
       </a>
 
     </div>
+
+    <ng-container *ngTemplateOutlet="insights"></ng-container>
 
 
     <!-- Same real-data charts shown to Admin — reusing the exact same
@@ -504,33 +461,7 @@
     </div>
 
 
-    <div class="quick-links card">
-
-      <div class="card-header">
-        <h2>Quick Actions</h2>
-      </div>
-
-      <div class="card-body quick-links-body">
-
-        <a routerLink="/appointments" class="quick-link">
-          <i class="bi bi-calendar-check-fill"></i> Appointments
-        </a>
-
-        <a routerLink="/patients" class="quick-link">
-          <i class="bi bi-clipboard2-pulse-fill"></i> Patients
-        </a>
-
-        <a routerLink="/billing" class="quick-link">
-          <i class="bi bi-receipt"></i> Billing
-        </a>
-
-        <a routerLink="/payments" class="quick-link">
-          <i class="bi bi-cash-coin"></i> Payments
-        </a>
-
-      </div>
-
-    </div>
+    <ng-container *ngTemplateOutlet="actionsOnly"></ng-container>
 
   </ng-container>
 
@@ -591,30 +522,56 @@
     </div>
 
 
-    <div class="quick-links card">
-
-      <div class="card-header">
-        <h2>Quick Actions</h2>
-      </div>
-
-      <div class="card-body quick-links-body">
-
-        <a routerLink="/appointments" class="quick-link">
-          <i class="bi bi-calendar-check-fill"></i> My Appointments
-        </a>
-
-        <a routerLink="/medical-records" class="quick-link">
-          <i class="bi bi-journal-medical"></i> My Medical Records
-        </a>
-
-        <a routerLink="/billing" class="quick-link">
-          <i class="bi bi-receipt"></i> My Bills
-        </a>
-
-      </div>
-
-    </div>
+    <ng-container *ngTemplateOutlet="actionsOnly"></ng-container>
 
   </ng-container>
 
+<!-- ============ Shared widget rows (mockup) ============ -->
+
+  <ng-template #insights>
+    <div class="row g-3 mb-4">
+      <div class="col-xl-8"><sc-appointments-trend [appointments]="allAppointments"></sc-appointments-trend></div>
+      <div class="col-xl-4"><sc-visit-mix [appointments]="allAppointments"></sc-visit-mix></div>
+    </div>
+  </ng-template>
+
+  <ng-template #todayAndActions>
+    <div class="row g-3 mb-4">
+      <div class="col-xl-8">
+        <div class="sc-panel">
+          <div class="sc-panel__head">
+            <h2>Today's Appointments</h2>
+            <a routerLink="/appointments">View All <i class="bi bi-arrow-right"></i></a>
+          </div>
+          <sc-empty-state *ngIf="!todaysAppointments.length" icon="bi-calendar2-check" title="No appointments today"></sc-empty-state>
+          <div class="today-row" *ngFor="let a of todaysAppointments | slice: 0 : 6">
+            <span class="today-row__time">{{ a.appointmentTime.substring(0, 5) }}</span>
+            <span class="today-row__name">{{ getPatientName(a.patientID) }}</span>
+            <span class="today-row__type">{{ a.appointmentType || 'Consultation' }}</span>
+            <span class="today-row__doc d-none d-md-inline">{{ getDoctorName(a.doctorID) }}</span>
+            <span class="sc-chip" [ngClass]="todayChip(a.status).cls">{{ todayChip(a.status).label }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-xl-4"><ng-container *ngTemplateOutlet="actionsPanel"></ng-container></div>
+    </div>
+  </ng-template>
+
+  <ng-template #actionsOnly>
+    <div class="row g-3 mb-4"><div class="col-12"><ng-container *ngTemplateOutlet="actionsPanel"></ng-container></div></div>
+  </ng-template>
+
+  <ng-template #actionsPanel>
+    <div class="sc-panel">
+      <div class="sc-panel__head"><h2>Quick Actions</h2></div>
+      <div class="actions">
+        <a *ngFor="let q of quickActions" class="action" [routerLink]="q.link" [queryParams]="q.query">
+          <span class="action__icon"><i class="bi" [ngClass]="q.icon"></i></span>
+          <span>{{ q.label }}</span>
+        </a>
+      </div>
+    </div>
+  </ng-template>
+
 </div>
+

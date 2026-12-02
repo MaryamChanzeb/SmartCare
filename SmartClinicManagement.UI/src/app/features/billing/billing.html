@@ -99,7 +99,7 @@
         </div>
 
         <div class="total-preview">
-          Estimated Total: <strong>{{ estimatedTotal | currency }}</strong>
+          Estimated Total: <strong>{{ estimatedTotal | money }}</strong>
           <small>(final total is confirmed by the server on save)</small>
         </div>
 
@@ -122,13 +122,13 @@
   <!-- Money summary -->
   <div class="row g-3 mb-3 sc-stagger" *ngIf="!loading && bills.length">
     <div class="col-6 col-xl-3">
-      <sc-stat-card label="Total billed" prefix="$" [value]="totalBilled" icon="bi-receipt" tone="slate" [decimals]="true"></sc-stat-card>
+      <sc-stat-card label="Total billed" prefix="Rs. " [value]="totalBilled" icon="bi-receipt" tone="slate" [decimals]="true"></sc-stat-card>
     </div>
     <div class="col-6 col-xl-3">
-      <sc-stat-card label="Collected" prefix="$" [value]="totalCollected" icon="bi-cash-coin" tone="emerald" [decimals]="true"></sc-stat-card>
+      <sc-stat-card label="Collected" prefix="Rs. " [value]="totalCollected" icon="bi-cash-coin" tone="emerald" [decimals]="true"></sc-stat-card>
     </div>
     <div class="col-6 col-xl-3">
-      <sc-stat-card label="Outstanding" prefix="$" [value]="totalOutstanding" icon="bi-hourglass-split" tone="amber" [decimals]="true"></sc-stat-card>
+      <sc-stat-card label="Outstanding" prefix="Rs. " [value]="totalOutstanding" icon="bi-hourglass-split" tone="amber" [decimals]="true"></sc-stat-card>
     </div>
     <div class="col-6 col-xl-3" *ngIf="!isPatientRole">
       <sc-stat-card label="Awaiting issue" [value]="generatedCount" icon="bi-file-earmark-plus" tone="violet"
@@ -185,17 +185,17 @@
 
             <td><span class="fw-semibold text-dark">{{ getPatientNameForAppointment(bill.appointmentID) }}</span></td>
 
-            <td>{{ bill.amount | currency }}</td>
+            <td>{{ bill.amount | money }}</td>
 
-            <td>{{ bill.discount | currency }}</td>
+            <td>{{ bill.discount | money }}</td>
 
-            <td>{{ bill.tax | currency }}</td>
+            <td>{{ bill.tax | money }}</td>
 
-            <td><strong>{{ bill.totalAmount | currency }}</strong></td>
+            <td><strong>{{ bill.totalAmount | money }}</strong></td>
 
             <td class="paid-cell">
               <div class="paid-meter"><span [style.width.%]="paidPct(bill)"></span></div>
-              <small>{{ paidOf(bill) | currency }} paid<ng-container *ngIf="balanceOf(bill) > 0"> · <strong>{{ balanceOf(bill) | currency }}</strong> due</ng-container></small>
+              <small>{{ paidOf(bill) | money }} paid<ng-container *ngIf="balanceOf(bill) > 0"> · <strong>{{ balanceOf(bill) | money }}</strong> due</ng-container></small>
             </td>
 
             <td>{{ bill.paymentMethod }}</td>
@@ -265,9 +265,9 @@
 
     <div class="drawer__body">
       <div class="pay-summary">
-        <div><span>Total</span><strong>{{ payingBill.totalAmount | currency }}</strong></div>
-        <div><span>Paid so far</span><strong>{{ paidOf(payingBill) | currency }}</strong></div>
-        <div class="due"><span>Balance due</span><strong>{{ balanceOf(payingBill) | currency }}</strong></div>
+        <div><span>Total</span><strong>{{ payingBill.totalAmount | money }}</strong></div>
+        <div><span>Paid so far</span><strong>{{ paidOf(payingBill) | money }}</strong></div>
+        <div class="due"><span>Balance due</span><strong>{{ balanceOf(payingBill) | money }}</strong></div>
       </div>
 
       <label class="form-label">Amount received</label>
@@ -278,7 +278,7 @@
         <button type="button" class="chip" (click)="payAmount = +(balanceOf(payingBill) / 2).toFixed(2)">Half</button>
       </div>
       <p class="text-muted small mt-2 mb-3" *ngIf="payAmount > 0 && payAmount < balanceOf(payingBill)">
-        <i class="bi bi-info-circle"></i> The bill will become <strong>Partially Paid</strong>; {{ (balanceOf(payingBill) - payAmount) | currency }} will remain.
+        <i class="bi bi-info-circle"></i> The bill will become <strong>Partially Paid</strong>; {{ (balanceOf(payingBill) - payAmount) | money }} will remain.
       </p>
 
       <label class="form-label">Reference (optional)</label>
@@ -289,7 +289,7 @@
       <button class="btn btn-secondary" (click)="closePayment()">Cancel</button>
       <button class="btn btn-primary" (click)="submitPayment()" [disabled]="paySaving">
         <span *ngIf="paySaving" class="spinner-border spinner-border-sm"></span>
-        Record {{ payAmount | currency }}
+        Record {{ payAmount | money }}
       </button>
     </footer>
   </aside>

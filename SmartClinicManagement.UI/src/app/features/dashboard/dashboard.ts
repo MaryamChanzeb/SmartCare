@@ -1,5 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { localDate } from '../../core/services/directory.service';
+import { percentChange } from '../../shared/ui/emerald-components';
 
 import { DashboardService } from '../../core/services/dashboard.service';
 import { AppointmentService } from '../../core/services/appointment.service';
@@ -108,6 +109,77 @@ export class Dashboard implements OnInit {
     };
   }
 
+  // ---- Mockup widgets: KPIs with trends, today's list, quick actions ----
+  allAppointments: AppointmentModel[] = [];
+
+  private weekCount(offsetWeeks: number): number {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7) + offsetWeeks * 7);
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    const from = localDate(start), to = localDate(end);
+    return this.allAppointments.filter(a =>
+      a.status !== 'Cancelled' && a.appointmentDate >= from && a.appointmentDate <= to).length;
+  }
+
+  get appointmentsThisWeek(): number { return this.weekCount(0); }
+  get appointmentsTrend(): number | null { return percentChange(this.weekCount(0), this.weekCount(-1)); }
+
+  get revenueTrend(): number | null {
+    const pts = this.stats?.monthlyRevenue ?? [];
+    if (pts.length < 2) return null;
+    return percentChange(pts[pts.length - 1].revenue, pts[pts.length - 2].revenue);
+  }
+
+  get activeDoctors(): number {
+    return this.doctors.filter(d => (d.status ?? 'Active') === 'Active').length;
+  }
+
+  get todaysAppointments(): AppointmentModel[] {
+    const today = localDate();
+    return this.allAppointments
+      .filter(a => a.appointmentDate === today)
+      .sort((a, b) => a.appointmentTime.localeCompare(b.appointmentTime));
+  }
+
+  // Mockup wording for statuses on the dashboard list.
+  todayChip(status: string): { label: string; cls: string } {
+    switch (status) {
+      case 'Completed': return { label: 'Completed', cls: 'ok' };
+      case 'CheckedIn': return { label: 'In Progress', cls: 'info' };
+      case 'Cancelled': return { label: 'Cancelled', cls: 'down' };
+      default: return { label: 'Upcoming', cls: 'warn' };
+    }
+  }
+
+  get quickActions(): { label: string; icon: string; link: string; query?: Record<string, string> }[] {
+    if (this.isDoctorRole) return [
+      { label: 'Patient Queue', icon: 'bi-person-lines-fill', link: '/queue' },
+      { label: 'My Patients', icon: 'bi-people', link: '/patients' },
+      { label: 'Medical Records', icon: 'bi-journal-medical', link: '/medical-records' },
+      { label: 'My Schedule', icon: 'bi-calendar-week', link: '/appointments' }
+    ];
+    if (this.isReceptionistRole) return [
+      { label: 'New Appointment', icon: 'bi-calendar-plus', link: '/appointments', query: { action: 'book' } },
+      { label: 'Add Patient', icon: 'bi-person-plus', link: '/patient-registration' },
+      { label: 'Create Invoice', icon: 'bi-receipt', link: '/billing' },
+      { label: 'Check-In Desk', icon: 'bi-person-check', link: '/check-in' }
+    ];
+    if (this.isPatientRole) return [
+      { label: 'Book Visit', icon: 'bi-calendar-plus', link: '/appointments', query: { action: 'book' } },
+      { label: 'Health Record', icon: 'bi-clipboard2-pulse', link: '/my-health' },
+      { label: 'My Bills', icon: 'bi-receipt', link: '/billing' },
+      { label: 'Find Doctors', icon: 'bi-search-heart', link: '/find-doctors' }
+    ];
+    return [
+      { label: 'Appointments', icon: 'bi-calendar-check', link: '/appointments' },
+      { label: 'Add User', icon: 'bi-person-plus', link: '/users' },
+      { label: 'Billing', icon: 'bi-receipt', link: '/billing' },
+      { label: 'View Reports', icon: 'bi-bar-chart-line', link: '/reports' }
+    ];
+  }
+
   // ---- Doctor: live queue widget ----
   doctorQueue: DoctorQueue | null = null;
 
@@ -154,6 +226,13 @@ export class Dashboard implements OnInit {
 
     this.userService.getAllUsers().subscribe({
       next: (response) => { this.users = response; this.cdr.detectChanges(); },
+      error: (err) => console.error(err)
+    });
+
+    // Feeds the trend chart, visit mix, KPIs and today's list. The API
+    // already scopes this to the caller (own appointments for doctors).
+    this.appointmentService.getAllAppointments().subscribe({
+      next: (list) => { this.allAppointments = list; this.cdr.detectChanges(); },
       error: (err) => console.error(err)
     });
 
@@ -581,10 +660,10 @@ export class Dashboard implements OnInit {
   formatRevenueShort(value: number): string {
 
     if (value >= 1000) {
-      return '$' + (value / 1000).toFixed(1) + 'k';
+      return 'Rs. ' + (value / 1000).toFixed(1) + 'k';
     }
 
-    return '$' + value.toFixed(0);
+    return 'Rs. ' + value.toFixed(0);
 
   }
 

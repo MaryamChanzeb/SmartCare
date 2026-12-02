@@ -12,20 +12,24 @@
   --sc-primary-700: #115e59;
   --sc-primary-50: #f0fdfa;
   --sc-primary-100: #ccfbf1;
-  --sc-accent: #0ea5e9;
-  --sc-accent-50: #f0f9ff;
+  --sc-accent: #1e3a8a;      /* Deep Navy (secondary) */
+  --sc-accent-50: #eef2ff;
+  --sc-navy: #1e3a8a;
+  --sc-green: #22c55e;       /* Fresh Green (accent) */
+  --sc-green-50: #f0fdf4;
+  --sc-mint: #f0f9f8;        /* Soft Mint background */
 
   /* Neutrals */
-  --sc-ink: #0f172a;
+  --sc-ink: #0b1f3a;
   --sc-ink-2: #334155;
   --sc-muted: #64748b;
   --sc-faint: #94a3b8;
-  --sc-line: #e2e8f0;
-  --sc-line-soft: #eef2f6;
-  --sc-bg: #f6f8fb;
+  --sc-line: #dfeceb;
+  --sc-line-soft: #edf5f4;
+  --sc-bg: #f0f9f8;
   --sc-surface: #ffffff;
-  --sc-sidebar: #0b1324;
-  --sc-sidebar-2: #111c33;
+  --sc-sidebar: #0b4f4a;
+  --sc-sidebar-2: #083d39;
 
   /* Status */
   --sc-success: #059669;
@@ -587,3 +591,26 @@ h1, h2, h3, h4, h5, h6 {
 .paid-cell small { color: var(--sc-muted); font-size: .74rem; }
 .paid-meter { height: 5px; border-radius: 999px; background: #f1f5f9; overflow: hidden; margin-bottom: .3rem; }
 .paid-meter span { display: block; height: 100%; background: var(--sc-success); border-radius: 999px; transition: width .6s var(--sc-ease); }
+
+/* ==========================================================================
+   SmartCare Modern Emerald — interaction utilities
+   ========================================================================== */
+
+/* Soft lift on hover for cards, rows and CTAs */
+.sc-lift { transition: transform .3s var(--sc-ease), box-shadow .3s var(--sc-ease), border-color .3s; }
+.sc-lift:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -14px rgba(11, 79, 74, .28); border-color: #b5e3dc; }
+
+/* Status chips (emerald / amber / blue) */
+.sc-chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 600; padding: .22rem .6rem; border-radius: 999px; white-space: nowrap; }
+.sc-chip.ok { background: #dcfce7; color: #166534; }
+.sc-chip.warn { background: #fef3c7; color: #b45309; }
+.sc-chip.info { background: #dbeafe; color: #1e40af; }
+.sc-chip.up { background: #dcfce7; color: #15803d; }
+.sc-chip.down { background: #ffe4e6; color: #be123c; }
+
+/* Section card used by dashboard widgets */
+.sc-panel { background: #fff; border: 1px solid var(--sc-line); border-radius: 18px; box-shadow: var(--sc-shadow-sm); padding: 1.25rem 1.35rem; height: 100%; }
+.sc-panel__head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1rem; }
+.sc-panel__head h2 { font-size: 1rem; margin: 0; }
+.sc-panel__head a { font-size: .8rem; font-weight: 600; color: var(--sc-primary-600); text-decoration: none; }
+.sc-panel__head a:hover { text-decoration: underline; }

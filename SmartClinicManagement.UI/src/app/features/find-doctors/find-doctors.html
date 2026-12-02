@@ -54,7 +54,7 @@
           <i class="bi bi-door-open-fill"></i> Room {{ doctor.roomNumber }}
         </span>
         <span *ngIf="doctor.consultationFee">
-          <i class="bi bi-cash"></i> {{ doctor.consultationFee | currency }} fee
+          <i class="bi bi-cash"></i> {{ doctor.consultationFee | money }} fee
         </span>
       </div>
 

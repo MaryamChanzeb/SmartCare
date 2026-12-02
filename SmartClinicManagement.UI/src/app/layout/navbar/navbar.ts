@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs/operators';
 
 import { ROUTE_LABELS, ShellService } from '../shell.service';
+import { ToastRecord, ToastService } from '../../core/services/toast.service';
 import {
   FormBuilder,
   FormGroup,
@@ -39,6 +40,24 @@ export class Navbar {
 
   today = new Date();
 
+  // Notification bell
+  showBell = false;
+  get history$() { return this.toastService.history$; }
+
+  unreadCount(list: ToastRecord[]): number {
+    return list.filter(n => !n.read).length;
+  }
+
+  toggleBell(): void {
+    this.showBell = !this.showBell;
+    this.showMenu = false;
+    if (this.showBell) this.toastService.markAllRead();
+  }
+
+  clearAlerts(): void {
+    this.toastService.clearHistory();
+  }
+
   get initials(): string {
     return this.fullName.split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase() || 'U';
   }
@@ -53,7 +72,8 @@ export class Navbar {
     private authService: AuthService,
     private fb: FormBuilder,
     private elementRef: ElementRef,
-    public shell: ShellService
+    public shell: ShellService,
+    private toastService: ToastService
   ) {
 
     this.changePasswordForm = this.fb.group({
@@ -91,6 +111,7 @@ export class Navbar {
   toggleMenu(): void {
 
     this.showMenu = !this.showMenu;
+    this.showBell = false;
 
   }
   // BUG FIX: the dropdown previously only closed by re-clicking the
@@ -101,6 +122,10 @@ export class Navbar {
   // present in the shared layout.
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
+
+    if (!this.elementRef.nativeElement.contains(event.target)) {
+      this.showBell = false;
+    }
 
     if (!this.showMenu) return;
 

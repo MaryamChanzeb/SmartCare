@@ -11,22 +11,8 @@ import {
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
-
-interface JourneyStep {
-  key: string;
-  title: string;
-  icon: string;
-  role: string;
-  text: string;
-  detail: string[];
-}
-
-interface RoleShowcase {
-  role: string;
-  icon: string;
-  headline: string;
-  points: { icon: string; title: string; text: string }[];
-}
+import { AppointmentModel } from '../../core/models/appointment.model';
+import { localDate } from '../../core/services/directory.service';
 
 @Component({
   selector: 'app-landing',
@@ -46,110 +32,69 @@ export class Landing implements OnInit, AfterViewInit, OnDestroy {
   scrolled = false;
   mobileNav = false;
 
-  // Hero preview tilt
   tiltX = 0;
   tiltY = 0;
 
-  // ---- Patient journey (the proposal's single connected workflow) ----
-  steps: JourneyStep[] = [
-    { key: 'register', title: 'Registration', icon: 'bi-person-plus', role: 'Receptionist',
-      text: 'One unique patient record is created at the front desk.',
-      detail: ['Demographics, contact & medical info', 'Primary doctor assigned', 'Account created with a welcome email'] },
-    { key: 'book', title: 'Appointment', icon: 'bi-calendar2-check', role: 'Receptionist · Patient',
-      text: 'Pick a doctor, a date and a free time slot.',
-      detail: ['Live availability by slot', 'Double-booking and overlaps blocked', 'Confirmation email to the patient'] },
-    { key: 'checkin', title: 'Check-In', icon: 'bi-person-check', role: 'Receptionist',
-      text: 'Arrival is marked in one click and the doctor\'s queue updates.',
-      detail: ['Today\'s list grouped by status', 'Only confirmed visits can check in', 'Queue refreshes automatically'] },
-    { key: 'consult', title: 'Consultation', icon: 'bi-clipboard2-pulse', role: 'Doctor',
-      text: 'The doctor sees every previous visit before deciding.',
-      detail: ['Visit 1, Visit 2 … current visit', 'Symptoms, diagnosis & follow-up date', 'Allergies and history up front'] },
-    { key: 'rx', title: 'Prescription', icon: 'bi-capsule', role: 'Doctor',
-      text: 'Medicines, dosage and duration — linked to this exact visit.',
-      detail: ['Multiple medicines per visit', 'Patient can print or download', 'Stored in the medical history'] },
-    { key: 'bill', title: 'Billing', icon: 'bi-receipt', role: 'Receptionist',
-      text: 'The bill is generated from the consultation fee and services.',
-      detail: ['Generated → Pending → Paid', 'Discounts and tax', 'No re-typing of visit details'] },
-    { key: 'pay', title: 'Payment', icon: 'bi-wallet2', role: 'Receptionist · Patient',
-      text: 'Full or partial payments, with the balance always visible.',
-      detail: ['Partially Paid → Paid', 'Overpayment prevented', 'Patients see their own bills'] }
+  // Big-label feature tiles under the hero.
+  features = [
+    { icon: 'bi-calendar2-check', label: 'Appointment Management', target: 'journey' },
+    { icon: 'bi-people', label: 'Patient Records', target: 'roles' },
+    { icon: 'bi-receipt-cutoff', label: 'Billing & Payments', target: 'journey' },
+    { icon: 'bi-bar-chart-line', label: 'Reports & Analytics', target: 'preview' },
+    { icon: 'bi-shield-check', label: 'Secure & Compliant', target: 'roles' }
   ];
 
+  checklist = [
+    'Simplify daily operations',
+    'Improve patient experience',
+    'Save time and reduce costs',
+    'Make data-driven decisions'
+  ];
+
+  // Patient journey — one short line per stage.
+  steps = [
+    { title: 'Registration', icon: 'bi-person-plus', text: 'One record per patient' },
+    { title: 'Appointment', icon: 'bi-calendar2-check', text: 'Live, conflict-free slots' },
+    { title: 'Check-In', icon: 'bi-person-check', text: 'Straight into the doctor’s queue' },
+    { title: 'Consultation', icon: 'bi-clipboard2-pulse', text: 'Full visit history at hand' },
+    { title: 'Prescription', icon: 'bi-capsule', text: 'Linked to the visit' },
+    { title: 'Billing', icon: 'bi-receipt', text: 'Generated automatically' },
+    { title: 'Payment', icon: 'bi-wallet2', text: 'Full or partial' }
+  ];
   activeStep = 0;
   autoplay = true;
   private stepTimer?: ReturnType<typeof setInterval>;
 
-  // ---- Role showcase ----
-  roles: RoleShowcase[] = [
-    {
-      role: 'Receptionist', icon: 'bi-person-workspace',
-      headline: 'A front desk that runs on one screen',
-      points: [
-        { icon: 'bi-person-plus', title: 'Patient intake', text: 'Register patients and assign their doctor in a single form.' },
-        { icon: 'bi-grid-3x3-gap', title: 'Slot booking', text: 'See open slots per doctor and book without conflicts.' },
-        { icon: 'bi-door-open', title: 'Check-in desk', text: 'Today\'s appointments by status, with one-click check-in.' },
-        { icon: 'bi-cash-stack', title: 'Bills & payments', text: 'Issue generated bills and record full or partial payments.' }
-      ]
-    },
-    {
-      role: 'Doctor', icon: 'bi-heart-pulse',
-      headline: 'Only the patients who are actually waiting',
-      points: [
-        { icon: 'bi-person-lines-fill', title: 'Live queue', text: 'Checked-in patients appear the moment they arrive.' },
-        { icon: 'bi-clock-history', title: 'Full history', text: 'Every earlier visit, diagnosis and prescription in context.' },
-        { icon: 'bi-journal-plus', title: 'One-step consultation', text: 'Record, prescribe and complete the visit together.' },
-        { icon: 'bi-calendar-event', title: 'Follow-ups', text: 'Set the next visit date as part of the record.' }
-      ]
-    },
-    {
-      role: 'Patient', icon: 'bi-person-heart',
-      headline: 'Your appointments, records and bills — in one place',
-      points: [
-        { icon: 'bi-calendar-plus', title: 'Book online', text: 'Choose a doctor and an available time slot.' },
-        { icon: 'bi-clipboard2-pulse', title: 'Health record', text: 'Browse each visit with its diagnosis and medicines.' },
-        { icon: 'bi-printer', title: 'Prescriptions', text: 'Print or save any prescription as a PDF.' },
-        { icon: 'bi-receipt', title: 'Bills', text: 'See what was charged, what you paid and what\'s left.' }
-      ]
-    },
-    {
-      role: 'Admin', icon: 'bi-shield-lock',
-      headline: 'Clinic-wide visibility and control',
-      points: [
-        { icon: 'bi-people', title: 'Users & roles', text: 'Manage staff, roles and permissions centrally.' },
-        { icon: 'bi-graph-up-arrow', title: 'Reports', text: 'Patients seen, revenue and doctor load over any period.' },
-        { icon: 'bi-building', title: 'Configuration', text: 'Departments, doctors and clinic set-up.' },
-        { icon: 'bi-lock', title: 'Role-based access', text: 'Every role sees only the data it should.' }
-      ]
-    }
+  // Role tabs — big labels only.
+  roles = [
+    { role: 'Receptionist', icon: 'bi-person-workspace', items: [
+      { icon: 'bi-person-plus', label: 'Patient intake' }, { icon: 'bi-grid-3x3-gap', label: 'Slot booking' },
+      { icon: 'bi-door-open', label: 'Check-in desk' }, { icon: 'bi-cash-stack', label: 'Bills & payments' }] },
+    { role: 'Doctor', icon: 'bi-heart-pulse', items: [
+      { icon: 'bi-person-lines-fill', label: 'Live queue' }, { icon: 'bi-clock-history', label: 'Visit history' },
+      { icon: 'bi-journal-plus', label: 'One-step consultation' }, { icon: 'bi-calendar-event', label: 'Follow-ups' }] },
+    { role: 'Patient', icon: 'bi-person-heart', items: [
+      { icon: 'bi-calendar-plus', label: 'Book online' }, { icon: 'bi-clipboard2-pulse', label: 'Health record' },
+      { icon: 'bi-printer', label: 'Print prescriptions' }, { icon: 'bi-receipt', label: 'View bills' }] },
+    { role: 'Admin', icon: 'bi-shield-lock', items: [
+      { icon: 'bi-people', label: 'Users & roles' }, { icon: 'bi-graph-up-arrow', label: 'Reports' },
+      { icon: 'bi-building', label: 'Departments' }, { icon: 'bi-lock', label: 'Role-based access' }] }
   ];
-
   activeRole = 0;
 
-  // ---- Live preview (decorative demo data, clearly labelled in the UI) ----
-  previewQueue = [
-    { name: 'Ayesha K.', time: '09:30', status: 'CheckedIn', visits: 3 },
-    { name: 'Hamza R.', time: '10:00', status: 'Confirmed', visits: 1 },
-    { name: 'Sara M.', time: '10:30', status: 'Scheduled', visits: 0 }
-  ];
-  private previewTimer?: ReturnType<typeof setInterval>;
-  private observer?: IntersectionObserver;
+  // Sample appointments for the live preview widgets (clearly labelled
+  // "Preview" in the page; nothing here comes from a real clinic).
+  previewAppointments: AppointmentModel[] = this.buildPreview();
 
-  faqs = [
-    { q: 'Who can use SmartCare?', a: 'Four roles: Admin, Receptionist, Doctor and Patient. Each signs in to a dashboard built for their part of the visit.', open: true },
-    { q: 'How are double bookings prevented?', a: 'The server checks every booking and reschedule against the doctor\'s and the patient\'s other appointments, so overlapping slots are rejected — not just exact duplicates.', open: false },
-    { q: 'Can a bill be paid in instalments?', a: 'Yes. Each payment is recorded against the bill, which moves to Partially Paid until the balance reaches zero and then to Paid.', open: false },
-    { q: 'Can patients see other patients\' data?', a: 'No. Access is enforced on the server: patients only receive their own appointments, records, prescriptions and bills, and doctors only their own patients.', open: false }
-  ];
+  private observer?: IntersectionObserver;
 
   ngOnInit(): void {
     this.isLoggedIn = this.auth.isLoggedIn();
     this.role = this.isLoggedIn ? this.auth.getRole() : '';
     this.startAutoplay();
-    this.startPreview();
   }
 
   ngAfterViewInit(): void {
-    // Scroll-reveal for sections.
     const els = (this.host.nativeElement as HTMLElement).querySelectorAll('[data-reveal]');
     if (!('IntersectionObserver' in window)) {
       els.forEach(e => e.classList.add('is-visible'));
@@ -168,7 +113,6 @@ export class Landing implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.stepTimer);
-    clearInterval(this.previewTimer);
     this.observer?.disconnect();
   }
 
@@ -176,23 +120,19 @@ export class Landing implements OnInit, AfterViewInit, OnDestroy {
   onScroll(): void {
     this.scrolled = window.scrollY > 12;
 
-    // Safety net: at the bottom of the page, reveal anything the observer
-    // has not caught yet so no section can stay hidden.
+    // Safety net: reveal anything left once the bottom is reached.
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80) {
       (this.host.nativeElement as HTMLElement)
-        .querySelectorAll("[data-reveal]:not(.is-visible)")
-        .forEach(e => e.classList.add("is-visible"));
+        .querySelectorAll('[data-reveal]:not(.is-visible)')
+        .forEach(e => e.classList.add('is-visible'));
     }
   }
 
-  // Subtle 3D tilt on the hero preview, following the pointer.
   onHeroMove(event: MouseEvent, el: HTMLElement): void {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const r = el.getBoundingClientRect();
-    const x = (event.clientX - r.left) / r.width - 0.5;
-    const y = (event.clientY - r.top) / r.height - 0.5;
-    this.tiltX = +(y * -6).toFixed(2);
-    this.tiltY = +(x * 8).toFixed(2);
+    this.tiltX = +(((event.clientY - r.top) / r.height - 0.5) * -6).toFixed(2);
+    this.tiltY = +(((event.clientX - r.left) / r.width - 0.5) * 8).toFixed(2);
   }
 
   resetTilt(): void {
@@ -218,27 +158,11 @@ export class Landing implements OnInit, AfterViewInit, OnDestroy {
     this.stepTimer = setInterval(() => {
       this.activeStep = (this.activeStep + 1) % this.steps.length;
       this.cdr.markForCheck();
-    }, 3800);
-  }
-
-  // Rotates the demo queue so the preview feels alive.
-  private startPreview(): void {
-    const flow = ['Scheduled', 'Confirmed', 'CheckedIn', 'Completed'];
-    this.previewTimer = setInterval(() => {
-      this.previewQueue = this.previewQueue.map(p => {
-        const i = flow.indexOf(p.status);
-        return { ...p, status: flow[(i + 1) % flow.length] };
-      });
-      this.cdr.markForCheck();
-    }, 2600);
+    }, 3200);
   }
 
   get progressPct(): number {
     return (this.activeStep / (this.steps.length - 1)) * 100;
-  }
-
-  toggleFaq(i: number): void {
-    this.faqs[i].open = !this.faqs[i].open;
   }
 
   scrollTo(id: string): void {
@@ -247,6 +171,32 @@ export class Landing implements OnInit, AfterViewInit, OnDestroy {
   }
 
   primaryCta(): void {
-    this.router.navigate([this.isLoggedIn ? '/dashboard' : '/login']);
+    this.router.navigate([this.isLoggedIn ? '/dashboard' : '/register']);
+  }
+
+  private buildPreview(): AppointmentModel[] {
+    const perDay = [[3, 1], [5, 2], [4, 3], [6, 2], [8, 3], [5, 4], [3, 1]]; // [general, follow-up] per weekday
+    const lastWeek = [3, 4, 4, 5, 6, 4, 3];
+    const monday = new Date();
+    monday.setHours(0, 0, 0, 0);
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const list: AppointmentModel[] = [];
+    let id = 1;
+    const add = (d: Date, type: string) => list.push({
+      appointmentID: id++, doctorID: 1, patientID: 1, appointmentDate: localDate(d),
+      appointmentTime: '10:00:00', appointmentType: type, status: 'Completed'
+    });
+    perDay.forEach(([g, f], i) => {
+      const d = new Date(monday); d.setDate(monday.getDate() + i);
+      for (let k = 0; k < g; k++) add(d, 'Consultation');
+      for (let k = 0; k < f; k++) add(d, 'Follow-up');
+      if (i % 3 === 0) add(d, 'Emergency');
+      if (i % 4 === 1) add(d, 'Vaccination');
+    });
+    lastWeek.forEach((n, i) => {
+      const d = new Date(monday); d.setDate(monday.getDate() - 7 + i);
+      for (let k = 0; k < n; k++) add(d, k % 3 === 2 ? 'Follow-up' : 'Consultation');
+    });
+    return list;
   }
 }

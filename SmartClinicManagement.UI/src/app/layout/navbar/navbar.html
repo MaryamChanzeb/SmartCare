@@ -21,7 +21,28 @@
 
   <div class="topbar__right">
 
-    <span class="role-chip d-none d-sm-inline-flex"><i class="bi bi-shield-check"></i>{{ role }}</span>
+    <span class="date-chip d-none d-md-inline-flex"><i class="bi bi-calendar3"></i>Today, {{ today | date: 'MMM d, y' }}</span>
+
+    <!-- Notification bell: recent alerts kept after the toasts fade -->
+    <div class="bell" *ngIf="(history$ | async) as history">
+      <button type="button" class="icon-btn bell__btn" (click)="toggleBell()" [attr.aria-expanded]="showBell" aria-label="Notifications">
+        <i class="bi bi-bell"></i>
+        <span class="bell__dot" *ngIf="unreadCount(history) > 0"></span>
+      </button>
+      <div class="bell__menu" *ngIf="showBell">
+        <div class="bell__head">
+          <strong>Notifications</strong>
+          <button type="button" class="btn btn-link btn-sm p-0" *ngIf="history.length" (click)="clearAlerts()">Clear</button>
+        </div>
+        <p class="bell__empty" *ngIf="!history.length">You're all caught up.</p>
+        <div class="bell__item" *ngFor="let n of history" [ngClass]="'is-' + n.type">
+          <i class="bi" [ngClass]="n.type === 'success' ? 'bi-check-circle-fill' : n.type === 'error' ? 'bi-x-octagon-fill' : n.type === 'warning' ? 'bi-exclamation-triangle-fill' : 'bi-info-circle-fill'"></i>
+          <div><span>{{ n.message }}</span><small>{{ n.at | date: 'shortTime' }}</small></div>
+        </div>
+      </div>
+    </div>
+
+    <span class="role-chip d-none d-xl-inline-flex"><i class="bi bi-shield-check"></i>{{ role }}</span>
 
     <div class="profile-container">
 

@@ -57,6 +57,13 @@ import {
   StatusPill,
   VisitTimeline
 } from './shared/ui/ui-components';
+import {
+  AppointmentsTrend,
+  Kpi,
+  Logo,
+  MoneyPipe,
+  VisitMix
+} from './shared/ui/emerald-components';
 
 @NgModule({
 
@@ -110,7 +117,12 @@ import {
     EmptyState,
     StatusPill,
     SlotPicker,
-    VisitTimeline
+    VisitTimeline,
+    Logo,
+    Kpi,
+    AppointmentsTrend,
+    VisitMix,
+    MoneyPipe
 
   ],
 
