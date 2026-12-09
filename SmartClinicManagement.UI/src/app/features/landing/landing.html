@@ -40,35 +40,69 @@
         </div>
       </div>
 
-      <!-- Live clinic preview (interactive sandbox) -->
+      <!-- Showcase: isometric clinic map / live queue (interactive sandbox) -->
       <div class="live sc-animate-in" style="animation-delay:.12s">
         <div class="live__head">
-          <div>
-            <strong>Today at the clinic</strong>
-            <small>Tap a status to move a patient along</small>
+          <div class="view-toggle" role="tablist" aria-label="Hero preview">
+            <button type="button" role="tab" [class.on]="heroView === 'map'" [attr.aria-selected]="heroView === 'map'" (click)="heroView = 'map'">
+              <i class="bi bi-buildings"></i> Clinic Map</button>
+            <button type="button" role="tab" [class.on]="heroView === 'queue'" [attr.aria-selected]="heroView === 'queue'" (click)="heroView = 'queue'">
+              <i class="bi bi-list-check"></i> Live Queue</button>
           </div>
           <span class="live__badge"><span class="live-dot"></span> Live demo</span>
         </div>
 
-        <div class="live__doctors">
-          <button type="button" class="doc-toggle" *ngFor="let d of doctors" (click)="toggleDoctor(d)"
-                  [class.on]="d.available" [attr.aria-pressed]="d.available"
-                  [attr.aria-label]="d.name + (d.available ? ' is available' : ' is off')">
-            <span class="switch"><i></i></span>
-            <span class="doc-toggle__name">{{ d.name.replace('Dr. ', '') }}</span>
-          </button>
+        <!-- Clinic Map -->
+        <div class="map" *ngIf="heroView === 'map'">
+          <div class="map__stage">
+            <svg [attr.viewBox]="clinicMap.viewBox" class="map__svg" role="img" aria-label="Isometric illustration of a SmartCare clinic with consultation, pharmacy and emergency wings">
+              <g *ngFor="let g of clinicMap.groups; trackBy: trackByKey" class="bld"
+                 [class.lit]="activeSpot === g.id" [class.dim]="!!activeSpot && activeSpot !== g.id && g.id !== 'base' && !g.id.startsWith('t')">
+                <ng-container *ngFor="let s of g.shapes">
+                  <polygon *ngIf="s.kind === 'poly'" [attr.points]="s.points" [attr.fill]="s.fill"></polygon>
+                  <circle *ngIf="s.kind === 'circle'" [attr.cx]="s.cx" [attr.cy]="s.cy" [attr.r]="s.r" [attr.fill]="s.fill"></circle>
+                </ng-container>
+              </g>
+            </svg>
+            <button type="button" class="hotspot" *ngFor="let p of clinicMap.spots" [style.left.%]="p.left" [style.top.%]="p.top"
+                    [class.on]="activeSpot === p.id" [ngClass]="'hs-' + p.id" (click)="toggleSpot(p.id)" [attr.aria-pressed]="activeSpot === p.id">
+              <span class="hotspot__ping" aria-hidden="true"></span>
+              <span class="hotspot__label"><i class="bi" [ngClass]="p.icon"></i> {{ p.label }}</span>
+            </button>
+          </div>
+          <div class="map__caption" *ngIf="spot as sp; else mapHint">
+            <span class="map__icon" [ngClass]="'hs-' + sp.id"><i class="bi" [ngClass]="sp.icon"></i></span>
+            <div><strong>{{ sp.label }}</strong><small>{{ sp.text }}</small></div>
+          </div>
+          <ng-template #mapHint><div class="map__caption muted"><i class="bi bi-hand-index"></i> Tap a wing to see what it does</div></ng-template>
         </div>
 
-        <ul class="live__queue">
-          <li *ngFor="let v of todaySorted | slice:0:4; trackBy: trackById">
-            <span class="time">{{ v.time }}</span>
-            <span class="who"><strong>{{ v.patient }}</strong><small>{{ doctor(v.doctorId)?.name }}</small></span>
-            <button type="button" class="chip-btn" [ngClass]="statusClass(v.status)" (click)="advance(v)"
-                    [disabled]="v.status === 'Completed'" [attr.aria-label]="'Status ' + v.status + (v.status === 'Completed' ? '' : ', click to advance')">
-              {{ v.status }} <i *ngIf="v.status !== 'Completed'" class="bi bi-chevron-right"></i>
-            </button>
-          </li>
-        </ul>
+        <!-- Live Queue -->
+        <div *ngIf="heroView === 'queue'" class="queue-view">
+          <small class="live__hint">Tap a doctor to filter · tap a status to move a patient along</small>
+          <div class="live__doctors">
+            <div class="doc-pill" *ngFor="let d of doctors" [class.on]="d.available" [class.focus]="focusDoctorId === d.id">
+              <button type="button" class="doc-pill__switch" (click)="toggleDoctor(d)" [attr.aria-pressed]="d.available"
+                      [attr.aria-label]="d.name + (d.available ? ' is on duty, click to set off' : ' is off, click to set on duty')">
+                <span class="switch"><i></i></span>
+              </button>
+              <button type="button" class="doc-pill__name" (click)="focusDoctor(d)" [attr.aria-pressed]="focusDoctorId === d.id"
+                      [attr.aria-label]="'Show only ' + d.name + '\'s patients'">{{ d.name.replace('Dr. ', '') }}</button>
+            </div>
+          </div>
+
+          <ul class="live__queue">
+            <li *ngFor="let v of heroQueue; trackBy: trackById" [class.hl]="focusDoctorId === v.doctorId">
+              <span class="time">{{ v.time }}</span>
+              <span class="who"><strong>{{ v.patient }}</strong><small>{{ doctor(v.doctorId)?.name }}</small></span>
+              <button type="button" class="chip-btn" [ngClass]="statusClass(v.status)" (click)="cycle(v)"
+                      [attr.aria-label]="'Status ' + v.status + ', click to change'">
+                {{ v.status }} <i class="bi" [ngClass]="v.status === 'Completed' ? 'bi-arrow-repeat' : 'bi-chevron-right'"></i>
+              </button>
+            </li>
+            <li class="none" *ngIf="!heroQueue.length">No patients for this doctor today.</li>
+          </ul>
+        </div>
 
         <div class="live__foot">
           <span><b>{{ waiting.length }}</b> waiting</span>
@@ -81,36 +115,87 @@
   </section>
 
   <!-- ===================== Features ===================== -->
-  <section class="section" id="features">
+  <section class="section band-sage" id="features">
     <div class="wrap">
       <h2 class="title" data-reveal>Everything a clinic runs on</h2>
       <div class="features" data-reveal>
-        <article class="feature" *ngFor="let f of features" [ngClass]="'tone-' + f.tone" tabindex="0">
+        <article class="feature" *ngFor="let f of features" [ngClass]="'tone-' + f.tone" [class.open]="openFeature === f.key"
+                 tabindex="0" role="button" [attr.aria-expanded]="openFeature === f.key"
+                 (click)="toggleFeature(f.key)" (keydown.enter)="toggleFeature(f.key)" (keydown.space)="$event.preventDefault(); toggleFeature(f.key)">
           <span class="feature__icon"><i class="bi" [ngClass]="f.icon"></i></span>
           <h3>{{ f.title }}</h3>
           <p>{{ f.text }}</p>
           <span class="feature__arrow"><i class="bi bi-arrow-up-right"></i></span>
+
+          <div class="feature__preview" [ngSwitch]="f.key">
+            <div *ngSwitchCase="'schedule'">
+              <div class="slotbar" aria-label="Slot availability">
+                <span *ngFor="let b of [1,0,1,1,0,0,1,0]" [class.busy]="b"></span>
+              </div>
+              <small class="pv-note"><b>4 of 8</b> slots free · Dr. Ayesha Khan</small>
+            </div>
+            <div *ngSwitchCase="'records'" class="mini-rx">
+              <div class="mini-rx__head"><b>Rx</b><span>RX-20261209-0004</span></div>
+              <div class="mini-rx__row"><span>Panadol 500mg</span><span>1-0-1 · 5 days</span></div>
+              <div class="mini-rx__row"><span>Risek 20mg</span><span>1-0-0 · 7 days</span></div>
+            </div>
+            <div *ngSwitchCase="'notify'" class="mail">
+              <span class="mail__badge"><i class="bi bi-envelope-check"></i> Booking confirmed</span>
+              <small class="pv-note">Sent to the patient automatically</small>
+            </div>
+            <div *ngSwitchCase="'billing'" class="inv">
+              <div class="inv__top"><span>INV-1042</span><span class="inv__pill">Partially Paid</span></div>
+              <div class="inv__bar"><i style="width:60%"></i></div>
+              <small class="pv-note"><b>Rs. 1,500</b> of Rs. 2,500 paid</small>
+            </div>
+          </div>
         </article>
       </div>
     </div>
   </section>
 
   <!-- ===================== Workflow ===================== -->
-  <section class="section tint" id="workflow">
+  <section class="section band-deep" id="workflow">
     <div class="wrap">
-      <h2 class="title" data-reveal>One connected patient journey</h2>
-      <ol class="flow" data-reveal>
-        <li *ngFor="let s of steps; let i = index" [class.done]="i < activeStep" [class.active]="i === activeStep"
-            (click)="activeStep = i">
-          <span class="flow__icon"><i class="bi" [ngClass]="i < activeStep ? 'bi-check-lg' : s.icon"></i></span>
-          <span class="flow__label">{{ s.title }}</span>
+      <div class="flow-head" data-reveal>
+        <h2 class="title">One connected patient journey</h2>
+        <button type="button" class="play" (click)="togglePlay()" [attr.aria-label]="playing ? 'Pause walkthrough' : 'Play walkthrough'">
+          <i class="bi" [ngClass]="playing ? 'bi-pause-fill' : 'bi-play-fill'"></i> {{ playing ? 'Pause' : 'Play' }}
+        </button>
+      </div>
+      <ol class="flow" data-reveal [style.--progress]="activeStep / (steps.length - 1)">
+        <li *ngFor="let s of steps; let i = index" [class.done]="i < activeStep" [class.active]="i === activeStep">
+          <button type="button" class="flow__btn" (click)="selectStep(i)" [attr.aria-current]="i === activeStep ? 'step' : null"
+                  [attr.aria-label]="'Step ' + (i + 1) + ': ' + s.title">
+            <span class="flow__icon"><i class="bi" [ngClass]="i < activeStep ? 'bi-check-lg' : s.icon"></i></span>
+            <span class="flow__label">{{ s.title }}</span>
+          </button>
         </li>
       </ol>
+
+      <div class="step-card" data-reveal aria-live="polite">
+        <ng-container *ngFor="let s of steps; let i = index">
+          <div class="step-card__inner" *ngIf="i === activeStep">
+            <div class="step-card__main">
+              <span class="step-card__no">Step {{ i + 1 }} of {{ steps.length }}</span>
+              <h3><i class="bi" [ngClass]="s.icon"></i> {{ s.title }}</h3>
+              <p>{{ s.text }}</p>
+              <span class="step-card__role"><i class="bi bi-person-badge"></i> Handled by <b>{{ s.role }}</b></span>
+            </div>
+            <div class="step-card__ui">
+              <div class="snippet">
+                <div class="snippet__row" *ngFor="let r of s.rows"><span>{{ r[0] }}</span><b>{{ r[1] }}</b></div>
+              </div>
+              <div class="metric"><b>{{ s.metric.value }}</b><span>{{ s.metric.label }}</span></div>
+            </div>
+          </div>
+        </ng-container>
+      </div>
     </div>
   </section>
 
   <!-- ===================== Role switcher preview ===================== -->
-  <section class="section" id="roles">
+  <section class="section band-stone" id="roles">
     <div class="wrap">
       <h2 class="title" data-reveal>See it from every role</h2>
       <div data-reveal>
@@ -123,19 +208,49 @@
   <section class="section">
     <div class="wrap">
       <div class="cta" data-reveal>
-        <h2>Ready when your clinic is.</h2>
+        <div class="cta__mesh" aria-hidden="true"></div>
+        <div class="cta__copy">
+          <h2>Ready when your clinic is.</h2>
+          <p>Front desk, doctors, pharmacy and billing on one screen.</p>
+        </div>
         <div class="cta__actions">
-          <button type="button" class="btn btn-lg cta__primary" (click)="explorePortal()">Explore Portal <i class="bi bi-arrow-right"></i></button>
-          <button type="button" class="btn btn-lg cta__ghost" (click)="openDemo()"><span class="live-dot"></span> Live Demo</button>
+          <button type="button" class="btn btn-lg cta__primary shimmer" (click)="explorePortal()">Explore Portal <i class="bi bi-arrow-right"></i></button>
+          <button type="button" class="btn btn-lg cta__ghost shimmer" (click)="openDemo()"><span class="live-dot"></span> Live Demo</button>
         </div>
       </div>
     </div>
   </section>
 
   <footer class="foot">
-    <div class="wrap foot__inner">
-      <sc-logo></sc-logo>
+    <div class="wrap foot__grid">
+      <div class="foot__brand">
+        <sc-logo [inverse]="true"></sc-logo>
+        <p>Connected clinic operations: scheduling, records, prescriptions, emergency triage, pharmacy and billing.</p>
+      </div>
+      <nav class="foot__col" aria-label="Product">
+        <h4>Product</h4>
+        <a (click)="scrollTo('features')">Features</a>
+        <a (click)="scrollTo('workflow')">Workflow</a>
+        <a (click)="scrollTo('roles')">Roles</a>
+        <a (click)="openDemo()">Live Demo</a>
+      </nav>
+      <nav class="foot__col" aria-label="Portal">
+        <h4>Portal</h4>
+        <a routerLink="/login">Sign In</a>
+        <a routerLink="/register">Create account</a>
+        <a routerLink="/forgot-password">Forgot password</a>
+      </nav>
+      <div class="foot__col">
+        <h4>Modules</h4>
+        <span>Appointments &amp; check-in</span>
+        <span>Prescriptions (Rx)</span>
+        <span>Emergency triage</span>
+        <span>Pharmacy &amp; billing</span>
+      </div>
+    </div>
+    <div class="wrap foot__bottom">
       <span>© 2026 SmartCare</span>
+      <span><i class="bi bi-shield-check"></i> Role-based access</span>
     </div>
   </footer>
 

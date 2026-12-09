@@ -11,6 +11,7 @@ import {
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
+import { buildClinicMap } from './clinic-map';
 
 // ---- Sandbox clinic used by the hero preview, role switcher and Live Demo.
 // Everything here is sample data held in the browser; nothing is sent to
@@ -43,23 +44,41 @@ export class Landing implements OnInit, AfterViewInit, OnDestroy {
 
   // ---------------- Content ----------------
   features = [
-    { icon: 'bi-calendar2-check', title: 'Patient Scheduling', text: 'Live slots, no double bookings.', tone: 'teal' },
-    { icon: 'bi-journal-medical', title: 'EHR & Records', text: 'Every visit and prescription, in order.', tone: 'sky' },
-    { icon: 'bi-bell', title: 'Automated Notifications', text: 'Emails on booking, changes and bills.', tone: 'violet' },
-    { icon: 'bi-receipt', title: 'Billing & Payments', text: 'Bills from the visit; full or partial pay.', tone: 'amber' }
+    { key: 'schedule', icon: 'bi-calendar2-check', title: 'Patient Scheduling', text: 'Live slots, no double bookings.', tone: 'teal' },
+    { key: 'records', icon: 'bi-journal-medical', title: 'EHR & Records', text: 'Every visit and prescription, in order.', tone: 'sky' },
+    { key: 'notify', icon: 'bi-bell', title: 'Automated Notifications', text: 'Emails on booking, changes and bills.', tone: 'violet' },
+    { key: 'billing', icon: 'bi-receipt', title: 'Billing & Payments', text: 'Bills from the visit; full or partial pay.', tone: 'amber' }
   ];
 
   steps = [
-    { title: 'Register', icon: 'bi-person-plus' },
-    { title: 'Book', icon: 'bi-calendar2-check' },
-    { title: 'Check-In', icon: 'bi-person-check' },
-    { title: 'Consult', icon: 'bi-clipboard2-pulse' },
-    { title: 'Prescribe', icon: 'bi-capsule' },
-    { title: 'Bill', icon: 'bi-receipt' },
-    { title: 'Pay', icon: 'bi-wallet2' }
+    { title: 'Register', icon: 'bi-person-plus', role: 'Receptionist', text: 'Patient details are captured once and reused at every visit.',
+      metric: { value: '1', label: 'profile per patient' }, rows: [['Patient', 'Zainab A.'], ['Phone', '0300-•••-4417'], ['Status', 'Registered']] },
+    { title: 'Book', icon: 'bi-calendar2-check', role: 'Patient or Receptionist', text: 'Live slots per doctor. Overlapping bookings are rejected.',
+      metric: { value: '0', label: 'double bookings' }, rows: [['Doctor', 'Dr. Ayesha Khan'], ['Slot', '09:30'], ['Status', 'Booked']] },
+    { title: 'Check-In', icon: 'bi-person-check', role: 'Receptionist', text: 'Arrival marks the visit Checked-In and drops the patient into the doctor\'s queue.',
+      metric: { value: 'Live', label: 'queue update' }, rows: [['Arrived', '09:24'], ['Queue position', '#2'], ['Status', 'Checked-In']] },
+    { title: 'Consult', icon: 'bi-clipboard2-pulse', role: 'Doctor', text: 'The doctor sees the full visit history; notes become the medical record.',
+      metric: { value: 'Full', label: 'visit history' }, rows: [['Vitals', 'BP 120/80 · SpO₂ 98%'], ['Diagnosis', 'Viral pharyngitis'], ['Record', 'Saved']] },
+    { title: 'Prescribe', icon: 'bi-capsule', role: 'Doctor', text: 'Digital Rx with dosage and duration, printable on A4 and sent to the pharmacy.',
+      metric: { value: 'A4', label: 'print-ready slip' }, rows: [['Medicine', 'Panadol 500mg'], ['Dosage', '1-0-1 · 5 days'], ['Pharmacy', 'Order ready']] },
+    { title: 'Bill', icon: 'bi-receipt', role: 'Receptionist', text: 'The bill is generated from the visit itself, nothing re-typed.',
+      metric: { value: 'Rs. 2,500', label: 'consultation bill' }, rows: [['Invoice', 'INV-1042'], ['Items', 'Consultation'], ['Status', 'Pending']] },
+    { title: 'Pay', icon: 'bi-wallet2', role: 'Patient or Receptionist', text: 'Full or partial payments; overpayment is rejected.',
+      metric: { value: 'Paid', label: 'bill closed' }, rows: [['Paid', 'Rs. 1,500 + Rs. 1,000'], ['Balance', 'Rs. 0'], ['Status', 'Paid']] }
   ];
   activeStep = 0;
   private stepTimer?: ReturnType<typeof setInterval>;
+  // Stepper autoplay; clicking a step pauses it so it can be inspected.
+  playing = false;
+
+  // ---------------- Hero showcase ----------------
+  readonly clinicMap = buildClinicMap();
+  heroView: 'map' | 'queue' = 'map';
+  activeSpot: string | null = 'emergency';
+  focusDoctorId: number | null = null;   // hero queue filter
+
+  // Feature card whose preview is open (hover also opens it on desktop).
+  openFeature: string | null = null;
 
   roleTabs: { key: DemoRole; label: string; icon: string }[] = [
     { key: 'doctor', label: 'Doctor', icon: 'bi-heart-pulse' },
@@ -94,7 +113,9 @@ export class Landing implements OnInit, AfterViewInit, OnDestroy {
     this.isLoggedIn = this.auth.isLoggedIn();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       // Zoneless app: timers must request a render themselves.
+      this.playing = true;
       this.stepTimer = setInterval(() => {
+        if (!this.playing) return;
         this.activeStep = (this.activeStep + 1) % this.steps.length;
         this.cdr.markForCheck();
       }, 2600);
@@ -214,5 +235,40 @@ export class Landing implements OnInit, AfterViewInit, OnDestroy {
     this.bookedMessage = '';
   }
 
+  // ---------------- Hero / section interactions ----------------
+  get heroQueue(): DemoVisit[] {
+    return this.todaySorted.filter(v => this.focusDoctorId === null || v.doctorId === this.focusDoctorId).slice(0, 4);
+  }
+
+  focusDoctor(d: DemoDoctor): void {
+    this.focusDoctorId = this.focusDoctorId === d.id ? null : d.id;
+  }
+
+  // Hero chips cycle Booked → Confirmed → Checked-In → Completed → Booked.
+  cycle(v: DemoVisit): void {
+    if (v.status === 'Completed') v.status = 'Booked';
+    else this.advance(v);
+  }
+
+  toggleSpot(id: string): void { this.activeSpot = this.activeSpot === id ? null : id; }
+
+  toggleFeature(key: string): void { this.openFeature = this.openFeature === key ? null : key; }
+
+  selectStep(i: number): void { this.activeStep = i; this.playing = false; }
+
+  togglePlay(): void {
+    this.playing = !this.playing;
+    if (this.playing && !this.stepTimer) {
+      this.stepTimer = setInterval(() => {
+        if (!this.playing) return;
+        this.activeStep = (this.activeStep + 1) % this.steps.length;
+        this.cdr.markForCheck();
+      }, 2600);
+    }
+  }
+
+  get spot() { return this.clinicMap.spots.find(s => s.id === this.activeSpot) ?? null; }
+
   trackById = (_: number, v: { id: number }) => v.id;
+  trackByKey = (_: number, g: { id: string }) => g.id;
 }
