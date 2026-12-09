@@ -249,7 +249,9 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes)],
+  // View Transitions API: smooth cross-fades between Landing, Login and
+  // Dashboard (browsers without support simply navigate instantly).
+  imports: [RouterModule.forRoot(routes, { enableViewTransitions: true })],
   exports: [RouterModule]
 })
 export class AppRoutingModule { }

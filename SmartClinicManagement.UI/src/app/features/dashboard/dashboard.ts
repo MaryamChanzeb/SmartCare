@@ -10,7 +10,8 @@ import { PatientService } from '../../core/services/patient.service';
 import { UserService } from '../../core/services/user.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CurrentUserService } from '../../core/services/current-user.service';
-import { WorkflowService } from '../../core/services/workflow.service';
+import { WorkflowService, apiErrorMessage } from '../../core/services/workflow.service';
+import { ToastService } from '../../core/services/toast.service';
 import { DoctorQueue } from '../../core/models/workflow.model';
 import { PRIMARY, PRIMARY_FILL, lineOptions } from '../../shared/ui/chart-theme';
 import { Router } from '@angular/router';
@@ -191,6 +192,33 @@ export class Dashboard implements OnInit {
     ];
   }
 
+  // ---- Receptionist: interactive status toggles on today's list ----
+  statusBusy: Record<number, boolean> = {};
+
+  advanceStatus(appt: AppointmentModel): void {
+    const confirming = appt.status === 'Scheduled';
+    const call = confirming ? this.workflowService.confirm(appt.appointmentID) : this.workflowService.checkIn(appt.appointmentID);
+    this.statusBusy[appt.appointmentID] = true;
+
+    call.subscribe({
+      next: () => {
+        appt.status = confirming ? 'Confirmed' : 'CheckedIn';
+        this.statusBusy[appt.appointmentID] = false;
+        this.receptionistCheckedInCount = this.receptionistTodayAppointments
+          .filter(a => a.status === 'CheckedIn' || a.status === 'Completed').length;
+        this.toastService.success(confirming
+          ? 'Appointment confirmed.'
+          : `${this.getPatientName(appt.patientID)} checked in — added to the doctor's queue.`);
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.statusBusy[appt.appointmentID] = false;
+        this.toastService.error(apiErrorMessage(err, 'Could not update the appointment.'));
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   // ---- Doctor: live queue widget ----
   doctorQueue: DoctorQueue | null = null;
 
@@ -216,7 +244,8 @@ export class Dashboard implements OnInit {
     private currentUserService: CurrentUserService,
     private cdr: ChangeDetectorRef,
     private workflowService: WorkflowService,
-    private router: Router
+    private router: Router,
+    private toastService: ToastService
   ) { }
 
   ngOnInit(): void {

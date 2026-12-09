@@ -1,0 +1,5 @@
+[
+  { "label": "Admin",  "email": "admin@example.com",  "password": "" },
+  { "label": "Doctor", "email": "doctor@example.com", "password": "" },
+  { "label": "Staff",  "email": "staff@example.com",  "password": "" }
+]

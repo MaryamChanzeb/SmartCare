@@ -11,8 +11,18 @@ import {
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
-import { AppointmentModel } from '../../core/models/appointment.model';
-import { localDate } from '../../core/services/directory.service';
+
+// ---- Sandbox clinic used by the hero preview, role switcher and Live Demo.
+// Everything here is sample data held in the browser; nothing is sent to
+// the API, and the UI labels it as a demo.
+type DemoStatus = 'Booked' | 'Confirmed' | 'Checked-In' | 'Completed';
+type DemoRole = 'doctor' | 'receptionist' | 'patient';
+
+interface DemoDoctor { id: number; name: string; spec: string; available: boolean; }
+interface DemoVisit { id: number; time: string; patient: string; doctorId: number; type: string; status: DemoStatus; mine?: boolean; }
+
+const FLOW: DemoStatus[] = ['Booked', 'Confirmed', 'Checked-In', 'Completed'];
+const SLOTS = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30'];
 
 @Component({
   selector: 'app-landing',
@@ -28,175 +38,181 @@ export class Landing implements OnInit, AfterViewInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
 
   isLoggedIn = false;
-  role = '';
   scrolled = false;
   mobileNav = false;
 
-  tiltX = 0;
-  tiltY = 0;
-
-  // Big-label feature tiles under the hero.
+  // ---------------- Content ----------------
   features = [
-    { icon: 'bi-calendar2-check', label: 'Appointment Management', target: 'journey' },
-    { icon: 'bi-people', label: 'Patient Records', target: 'roles' },
-    { icon: 'bi-receipt-cutoff', label: 'Billing & Payments', target: 'journey' },
-    { icon: 'bi-bar-chart-line', label: 'Reports & Analytics', target: 'preview' },
-    { icon: 'bi-shield-check', label: 'Secure & Compliant', target: 'roles' }
+    { icon: 'bi-calendar2-check', title: 'Patient Scheduling', text: 'Live slots, no double bookings.', tone: 'teal' },
+    { icon: 'bi-journal-medical', title: 'EHR & Records', text: 'Every visit and prescription, in order.', tone: 'sky' },
+    { icon: 'bi-bell', title: 'Automated Notifications', text: 'Emails on booking, changes and bills.', tone: 'violet' },
+    { icon: 'bi-receipt', title: 'Billing & Payments', text: 'Bills from the visit; full or partial pay.', tone: 'amber' }
   ];
 
-  checklist = [
-    'Simplify daily operations',
-    'Improve patient experience',
-    'Save time and reduce costs',
-    'Make data-driven decisions'
-  ];
-
-  // Patient journey — one short line per stage.
   steps = [
-    { title: 'Registration', icon: 'bi-person-plus', text: 'One record per patient' },
-    { title: 'Appointment', icon: 'bi-calendar2-check', text: 'Live, conflict-free slots' },
-    { title: 'Check-In', icon: 'bi-person-check', text: 'Straight into the doctor’s queue' },
-    { title: 'Consultation', icon: 'bi-clipboard2-pulse', text: 'Full visit history at hand' },
-    { title: 'Prescription', icon: 'bi-capsule', text: 'Linked to the visit' },
-    { title: 'Billing', icon: 'bi-receipt', text: 'Generated automatically' },
-    { title: 'Payment', icon: 'bi-wallet2', text: 'Full or partial' }
+    { title: 'Register', icon: 'bi-person-plus' },
+    { title: 'Book', icon: 'bi-calendar2-check' },
+    { title: 'Check-In', icon: 'bi-person-check' },
+    { title: 'Consult', icon: 'bi-clipboard2-pulse' },
+    { title: 'Prescribe', icon: 'bi-capsule' },
+    { title: 'Bill', icon: 'bi-receipt' },
+    { title: 'Pay', icon: 'bi-wallet2' }
   ];
   activeStep = 0;
-  autoplay = true;
   private stepTimer?: ReturnType<typeof setInterval>;
 
-  // Role tabs — big labels only.
-  roles = [
-    { role: 'Receptionist', icon: 'bi-person-workspace', items: [
-      { icon: 'bi-person-plus', label: 'Patient intake' }, { icon: 'bi-grid-3x3-gap', label: 'Slot booking' },
-      { icon: 'bi-door-open', label: 'Check-in desk' }, { icon: 'bi-cash-stack', label: 'Bills & payments' }] },
-    { role: 'Doctor', icon: 'bi-heart-pulse', items: [
-      { icon: 'bi-person-lines-fill', label: 'Live queue' }, { icon: 'bi-clock-history', label: 'Visit history' },
-      { icon: 'bi-journal-plus', label: 'One-step consultation' }, { icon: 'bi-calendar-event', label: 'Follow-ups' }] },
-    { role: 'Patient', icon: 'bi-person-heart', items: [
-      { icon: 'bi-calendar-plus', label: 'Book online' }, { icon: 'bi-clipboard2-pulse', label: 'Health record' },
-      { icon: 'bi-printer', label: 'Print prescriptions' }, { icon: 'bi-receipt', label: 'View bills' }] },
-    { role: 'Admin', icon: 'bi-shield-lock', items: [
-      { icon: 'bi-people', label: 'Users & roles' }, { icon: 'bi-graph-up-arrow', label: 'Reports' },
-      { icon: 'bi-building', label: 'Departments' }, { icon: 'bi-lock', label: 'Role-based access' }] }
+  roleTabs: { key: DemoRole; label: string; icon: string }[] = [
+    { key: 'doctor', label: 'Doctor', icon: 'bi-heart-pulse' },
+    { key: 'receptionist', label: 'Receptionist', icon: 'bi-person-workspace' },
+    { key: 'patient', label: 'Patient', icon: 'bi-person-heart' }
   ];
-  activeRole = 0;
+  role: DemoRole = 'receptionist';
 
-  // Sample appointments for the live preview widgets (clearly labelled
-  // "Preview" in the page; nothing here comes from a real clinic).
-  previewAppointments: AppointmentModel[] = this.buildPreview();
+  // ---------------- Sandbox state ----------------
+  doctors: DemoDoctor[] = [
+    { id: 1, name: 'Dr. Ayesha Khan', spec: 'Cardiology', available: true },
+    { id: 2, name: 'Dr. Bilal Ahmed', spec: 'Pediatrics', available: true },
+    { id: 3, name: 'Dr. Sara Malik', spec: 'Dermatology', available: false }
+  ];
 
+  visits: DemoVisit[] = [
+    { id: 1, time: '09:00', patient: 'Hamza R.', doctorId: 1, type: 'Consultation', status: 'Checked-In' },
+    { id: 2, time: '09:30', patient: 'Zainab A.', doctorId: 2, type: 'Follow-up', status: 'Confirmed' },
+    { id: 3, time: '10:00', patient: 'Usman T.', doctorId: 1, type: 'Consultation', status: 'Booked' },
+    { id: 4, time: '10:30', patient: 'Mariam S.', doctorId: 2, type: 'Check-up', status: 'Completed' }
+  ];
+  private nextId = 5;
+
+  bookDoctorId = 1;
+  bookedMessage = '';
+
+  demoOpen = false;
+  private lastFocus: HTMLElement | null = null;
   private observer?: IntersectionObserver;
 
   ngOnInit(): void {
     this.isLoggedIn = this.auth.isLoggedIn();
-    this.role = this.isLoggedIn ? this.auth.getRole() : '';
-    this.startAutoplay();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Zoneless app: timers must request a render themselves.
+      this.stepTimer = setInterval(() => {
+        this.activeStep = (this.activeStep + 1) % this.steps.length;
+        this.cdr.markForCheck();
+      }, 2600);
+    }
   }
 
   ngAfterViewInit(): void {
     const els = (this.host.nativeElement as HTMLElement).querySelectorAll('[data-reveal]');
-    if (!('IntersectionObserver' in window)) {
-      els.forEach(e => e.classList.add('is-visible'));
-      return;
-    }
-    this.observer = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          this.observer?.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    if (!('IntersectionObserver' in window)) { els.forEach(e => e.classList.add('is-visible')); return; }
+    this.observer = new IntersectionObserver(entries => entries.forEach(entry => {
+      if (entry.isIntersecting) { entry.target.classList.add('is-visible'); this.observer?.unobserve(entry.target); }
+    }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
     els.forEach(e => this.observer!.observe(e));
   }
 
   ngOnDestroy(): void {
     clearInterval(this.stepTimer);
     this.observer?.disconnect();
+    document.body.style.overflow = '';
   }
 
   @HostListener('window:scroll')
   onScroll(): void {
-    this.scrolled = window.scrollY > 12;
-
-    // Safety net: reveal anything left once the bottom is reached.
+    this.scrolled = window.scrollY > 10;
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80) {
-      (this.host.nativeElement as HTMLElement)
-        .querySelectorAll('[data-reveal]:not(.is-visible)')
+      (this.host.nativeElement as HTMLElement).querySelectorAll('[data-reveal]:not(.is-visible)')
         .forEach(e => e.classList.add('is-visible'));
     }
   }
 
-  onHeroMove(event: MouseEvent, el: HTMLElement): void {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const r = el.getBoundingClientRect();
-    this.tiltX = +(((event.clientY - r.top) / r.height - 0.5) * -6).toFixed(2);
-    this.tiltY = +(((event.clientX - r.left) / r.width - 0.5) * 8).toFixed(2);
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.demoOpen) this.closeDemo();
   }
 
-  resetTilt(): void {
-    this.tiltX = 0;
-    this.tiltY = 0;
-  }
-
-  selectStep(i: number): void {
-    this.activeStep = i;
-    this.autoplay = false;
-    clearInterval(this.stepTimer);
-  }
-
-  toggleAutoplay(): void {
-    this.autoplay = !this.autoplay;
-    if (this.autoplay) this.startAutoplay();
-    else clearInterval(this.stepTimer);
-  }
-
-  private startAutoplay(): void {
-    clearInterval(this.stepTimer);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { this.autoplay = false; return; }
-    this.stepTimer = setInterval(() => {
-      this.activeStep = (this.activeStep + 1) % this.steps.length;
-      this.cdr.markForCheck();
-    }, 3200);
-  }
-
-  get progressPct(): number {
-    return (this.activeStep / (this.steps.length - 1)) * 100;
-  }
-
+  // ---------------- Navigation ----------------
   scrollTo(id: string): void {
     this.mobileNav = false;
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  primaryCta(): void {
-    this.router.navigate([this.isLoggedIn ? '/dashboard' : '/register']);
+  explorePortal(): void {
+    this.router.navigate([this.isLoggedIn ? '/dashboard' : '/login']);
   }
 
-  private buildPreview(): AppointmentModel[] {
-    const perDay = [[3, 1], [5, 2], [4, 3], [6, 2], [8, 3], [5, 4], [3, 1]]; // [general, follow-up] per weekday
-    const lastWeek = [3, 4, 4, 5, 6, 4, 3];
-    const monday = new Date();
-    monday.setHours(0, 0, 0, 0);
-    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-    const list: AppointmentModel[] = [];
-    let id = 1;
-    const add = (d: Date, type: string) => list.push({
-      appointmentID: id++, doctorID: 1, patientID: 1, appointmentDate: localDate(d),
-      appointmentTime: '10:00:00', appointmentType: type, status: 'Completed'
-    });
-    perDay.forEach(([g, f], i) => {
-      const d = new Date(monday); d.setDate(monday.getDate() + i);
-      for (let k = 0; k < g; k++) add(d, 'Consultation');
-      for (let k = 0; k < f; k++) add(d, 'Follow-up');
-      if (i % 3 === 0) add(d, 'Emergency');
-      if (i % 4 === 1) add(d, 'Vaccination');
-    });
-    lastWeek.forEach((n, i) => {
-      const d = new Date(monday); d.setDate(monday.getDate() - 7 + i);
-      for (let k = 0; k < n; k++) add(d, k % 3 === 2 ? 'Follow-up' : 'Consultation');
-    });
-    return list;
+  openDemo(role: DemoRole = this.role): void {
+    this.mobileNav = false;
+    this.role = role;
+    this.bookedMessage = '';
+    this.lastFocus = document.activeElement as HTMLElement;
+    this.demoOpen = true;
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => (document.querySelector('.demo-modal [data-autofocus]') as HTMLElement | null)?.focus(), 50);
   }
+
+  closeDemo(): void {
+    this.demoOpen = false;
+    document.body.style.overflow = '';
+    this.lastFocus?.focus();
+  }
+
+  // ---------------- Sandbox behaviour ----------------
+  doctor(id: number): DemoDoctor | undefined { return this.doctors.find(d => d.id === id); }
+
+  get todaySorted(): DemoVisit[] { return [...this.visits].sort((a, b) => a.time.localeCompare(b.time)); }
+  get waiting(): DemoVisit[] { return this.todaySorted.filter(v => v.status === 'Checked-In'); }
+  get seenCount(): number { return this.visits.filter(v => v.status === 'Completed').length; }
+  get activeDoctors(): number { return this.doctors.filter(d => d.available).length; }
+
+  statusClass(s: DemoStatus): string {
+    return { 'Booked': 'is-booked', 'Confirmed': 'is-confirmed', 'Checked-In': 'is-checkedin', 'Completed': 'is-completed' }[s];
+  }
+
+  // Click a status chip to move the visit one step along the workflow.
+  advance(v: DemoVisit): void {
+    const i = FLOW.indexOf(v.status);
+    if (i < FLOW.length - 1) v.status = FLOW[i + 1];
+  }
+
+  nextLabel(v: DemoVisit): string | null {
+    switch (v.status) {
+      case 'Booked': return 'Confirm';
+      case 'Confirmed': return 'Check in';
+      case 'Checked-In': return 'Start consult';
+      default: return null;
+    }
+  }
+
+  toggleDoctor(d: DemoDoctor): void {
+    d.available = !d.available;
+    if (!d.available && this.bookDoctorId === d.id) {
+      this.bookDoctorId = this.doctors.find(x => x.available)?.id ?? d.id;
+    }
+  }
+
+  get bookableDoctors(): DemoDoctor[] { return this.doctors.filter(d => d.available); }
+
+  isTaken(slot: string): boolean {
+    return this.visits.some(v => v.doctorId === this.bookDoctorId && v.time === slot);
+  }
+
+  readonly slots = SLOTS;
+
+  book(slot: string): void {
+    const doc = this.doctor(this.bookDoctorId);
+    if (!doc || !doc.available || this.isTaken(slot)) return;
+    this.visits.push({ id: this.nextId++, time: slot, patient: 'You (demo)', doctorId: doc.id, type: 'Consultation', status: 'Booked', mine: true });
+    this.bookedMessage = `Booked ${slot} with ${doc.name}. Switch to Receptionist to confirm it.`;
+  }
+
+  get myVisits(): DemoVisit[] { return this.todaySorted.filter(v => v.mine); }
+
+  resetDemo(): void {
+    this.visits = this.visits.filter(v => !v.mine);
+    this.visits.forEach((v, i) => v.status = (['Checked-In', 'Confirmed', 'Booked', 'Completed'] as DemoStatus[])[i % 4]);
+    this.doctors.forEach((d, i) => d.available = i < 2);
+    this.bookedMessage = '';
+  }
+
+  trackById = (_: number, v: { id: number }) => v.id;
 }

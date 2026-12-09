@@ -450,6 +450,20 @@
 
           <sc-status [status]="appt.status"></sc-status>
 
+          <!-- Interactive status toggle: move today's visit along the workflow -->
+          <button type="button" class="btn btn-sm status-step"
+                  *ngIf="appt.status === 'Scheduled' || appt.status === 'Confirmed'"
+                  [class.btn-outline-primary]="appt.status === 'Scheduled'"
+                  [class.btn-primary]="appt.status === 'Confirmed'"
+                  [disabled]="statusBusy[appt.appointmentID]"
+                  (click)="advanceStatus(appt)">
+            <span *ngIf="statusBusy[appt.appointmentID]" class="spinner-border spinner-border-sm"></span>
+            <ng-container *ngIf="!statusBusy[appt.appointmentID]">
+              <i class="bi" [ngClass]="appt.status === 'Scheduled' ? 'bi-check2' : 'bi-box-arrow-in-right'"></i>
+              {{ appt.status === 'Scheduled' ? 'Confirm' : 'Check in' }}
+            </ng-container>
+          </button>
+
         </div>
 
         <div class="empty-state" *ngIf="receptionistTodayAppointments.length === 0">

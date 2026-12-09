@@ -104,7 +104,7 @@ export class Logo {
     .kpi__value { font-family:var(--sc-font-display); font-size:1.65rem; font-weight:800; color:var(--sc-ink); letter-spacing:-.02em; line-height:1.1; }
     .kpi__hint { font-size:.72rem; color:var(--sc-faint); }
     .tone-teal { --tone:var(--sc-primary-600); --tone-bg:#ccfbf1; }
-    .tone-navy { --tone:#1e3a8a; --tone-bg:#e0e7ff; }
+    .tone-navy { --tone:#0369a1; --tone-bg:#e0f2fe; }
     .tone-green { --tone:#15803d; --tone-bg:#dcfce7; }
     .tone-amber { --tone:#b45309; --tone-bg:#fef3c7; }
     .tone-violet { --tone:#6d28d9; --tone-bg:#ede9fe; }

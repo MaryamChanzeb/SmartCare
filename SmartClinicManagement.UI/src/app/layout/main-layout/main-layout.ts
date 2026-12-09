@@ -40,6 +40,8 @@ export class MainLayout {
   private playEnter(): void {
     const el = this.host?.nativeElement;
     if (!el || typeof el.animate !== 'function') return;
+    // The router's View Transitions already animate the page change.
+    if ('startViewTransition' in document) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     el.animate(

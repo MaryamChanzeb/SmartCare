@@ -28,3 +28,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 Microsoft Visual Studio Solution File, F.txt
+
+# Local quick-fill sign-in accounts (never commit or deploy)
+SmartClinicManagement.UI/public/demo-accounts.json
