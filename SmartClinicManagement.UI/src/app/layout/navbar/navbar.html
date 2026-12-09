@@ -21,6 +21,16 @@
 
   <div class="topbar__right">
 
+    <!-- Clinical Ops counters (Rx / ER / Pharmacy) -->
+    <div class="ops-chips d-none d-lg-flex" *ngIf="showOps">
+      <a routerLink="/er" class="ops-chip" [class.hot]="ops.counts().criticalEr > 0" title="Active ER cases ({{ ops.counts().criticalEr }} critical)">
+        <i class="bi bi-heart-pulse"></i><b>{{ ops.counts().activeEr }}</b><span>ER</span></a>
+      <a routerLink="/pharmacy" class="ops-chip" title="Prescriptions waiting at the pharmacy">
+        <i class="bi bi-receipt"></i><b>{{ ops.counts().pendingRx }}</b><span>Rx</span></a>
+      <a routerLink="/pharmacy" class="ops-chip" [class.warn]="ops.counts().lowStock > 0" title="Medicines at or below reorder level">
+        <i class="bi bi-box-seam"></i><b>{{ ops.counts().lowStock }}</b><span>Low</span></a>
+    </div>
+
     <span class="date-chip d-none d-md-inline-flex"><i class="bi bi-calendar3"></i>Today, {{ today | date: 'MMM d, y' }}</span>
 
     <!-- Notification bell: recent alerts kept after the toasts fade -->

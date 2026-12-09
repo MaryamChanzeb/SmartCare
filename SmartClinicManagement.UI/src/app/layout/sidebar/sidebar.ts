@@ -83,6 +83,14 @@ export class Sidebar {
           ]
         },
         {
+          title: 'Clinical Ops',
+          items: [
+            { label: 'Prescription (Rx)', icon: 'bi-file-earmark-medical', link: '/rx' },
+            { label: 'Emergency (ER)', icon: 'bi-heart-pulse', link: '/er' },
+            { label: 'Pharmacy', icon: 'bi-capsule-pill', link: '/pharmacy' }
+          ]
+        },
+        {
           title: 'Finance',
           items: [
             { label: 'Billing', icon: 'bi-receipt', link: '/billing' },
@@ -113,6 +121,14 @@ export class Sidebar {
           ]
         },
         {
+          title: 'Clinical Ops',
+          items: [
+            { label: 'Prescription (Rx)', icon: 'bi-file-earmark-medical', link: '/rx' },
+            { label: 'Emergency (ER)', icon: 'bi-heart-pulse', link: '/er' },
+            { label: 'Pharmacy', icon: 'bi-capsule-pill', link: '/pharmacy' }
+          ]
+        },
+        {
           title: 'Account',
           items: [
             { label: 'Billing', icon: 'bi-receipt', link: '/billing' },
@@ -133,6 +149,13 @@ export class Sidebar {
             { label: 'Register Patient', icon: 'bi-person-plus-fill', link: '/patient-registration' },
             { label: 'Patients', icon: 'bi-people-fill', link: '/patients' },
             { label: 'Doctor Schedule', icon: 'bi-calendar3', link: '/doctor-schedule' }
+          ]
+        },
+        {
+          title: 'Clinical Ops',
+          items: [
+            { label: 'Emergency (ER)', icon: 'bi-heart-pulse', link: '/er' },
+            { label: 'Pharmacy', icon: 'bi-capsule-pill', link: '/pharmacy' }
           ]
         },
         {

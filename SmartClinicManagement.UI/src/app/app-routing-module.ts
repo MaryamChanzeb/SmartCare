@@ -30,6 +30,9 @@ import { Profile } from './features/profile/profile';
 import { FindDoctors } from './features/find-doctors/find-doctors';
 import { Unauthorized } from './features/unauthorized/unauthorized';
 import { MainLayout } from './layout/main-layout/main-layout';
+import { RxWorkspace } from './features/rx/rx';
+import { ErBoard } from './features/er/er';
+import { PharmacyWorkspace } from './features/pharmacy/pharmacy';
 
 import { AuthGuard } from './core/guards/auth.guard';
 import { RoleGuard } from './core/guards/role.guard';
@@ -47,6 +50,8 @@ const MEDICAL_RECORD_VIEW_ROLES = ['Admin', 'SuperAdmin', 'Doctor', 'Patient', '
 const BILLING_ROLES = ['Admin', 'SuperAdmin', 'Receptionist', 'Accountant', 'Patient','Doctor'];
 const APPOINTMENT_ROLES = ['Admin', 'SuperAdmin', 'Receptionist', 'Doctor', 'Patient'];
 const PATIENT_ONLY = ['Patient'];
+const RX_ROLES = ['Admin', 'SuperAdmin', 'Doctor'];
+const CLINICAL_OPS_ROLES = ['Admin', 'SuperAdmin', 'Doctor', 'Receptionist'];
 
 const routes: Routes = [
 
@@ -229,6 +234,10 @@ const routes: Routes = [
         canActivate: [RoleGuard],
         data: { roles: ADMIN_ONLY }
       },
+
+      { path: 'rx', component: RxWorkspace, canActivate: [RoleGuard], data: { roles: RX_ROLES } },
+      { path: 'er', component: ErBoard, canActivate: [RoleGuard], data: { roles: CLINICAL_OPS_ROLES } },
+      { path: 'pharmacy', component: PharmacyWorkspace, canActivate: [RoleGuard], data: { roles: CLINICAL_OPS_ROLES } },
 
       {
         path: 'payments',

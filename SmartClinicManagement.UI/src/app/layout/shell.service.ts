@@ -36,5 +36,8 @@ export const ROUTE_LABELS: Record<string, string> = {
   prescriptions: 'Prescriptions',
   billing: 'Billing',
   payments: 'Payments',
-  reports: 'Reports'
+  reports: 'Reports',
+  rx: 'Prescription (Rx)',
+  er: 'Emergency (ER)',
+  pharmacy: 'Pharmacy'
 };

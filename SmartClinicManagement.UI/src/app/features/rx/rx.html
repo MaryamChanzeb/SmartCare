@@ -1,0 +1,170 @@
+<div class="sc-no-print">
+  <sc-page-header title="Prescription (Rx)" icon="bi-capsule-pill"
+    subtitle="Write, issue and print prescriptions. Issued Rx go straight to the Pharmacy.">
+    <span class="local-chip" title="Rx, ER and Pharmacy records are kept in this browser, not in the SmartCare database.">
+      <i class="bi bi-hdd"></i> Saved in this browser
+    </span>
+    <button type="button" class="btn btn-secondary" (click)="resetComposer()"><i class="bi bi-file-earmark-plus"></i> New Rx</button>
+  </sc-page-header>
+
+  <div class="ops-grid">
+
+    <!-- ===================== Composer ===================== -->
+    <section class="card composer" aria-label="Prescription composer">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-pencil-square text-primary"></i> {{ draft().status === 'Draft' && draft().createdAt ? 'Edit draft' : 'New prescription' }}
+        <span class="source-chip ms-auto" *ngIf="draft().source as src">
+          <i class="bi" [ngClass]="src.kind === 'er' ? 'bi-heart-pulse' : 'bi-calendar-check'"></i>
+          {{ src.kind === 'er' ? $any(src).erNumber : 'From appointment' }}
+        </span>
+      </div>
+
+      <div class="card-body">
+        <!-- Patient -->
+        <div class="sec-title"><i class="bi bi-person"></i> Patient</div>
+        <div class="row g-2 mb-3">
+          <div class="col-12">
+            <label class="form-label" for="rx-pick">Choose a patient (or type details below)</label>
+            <select id="rx-pick" class="form-select" [ngModel]="patientKey" (ngModelChange)="pickPatient($event)">
+              <option value="">— Select —</option>
+              <optgroup label="Today's appointments" *ngIf="todayOptions.length">
+                <option *ngFor="let o of todayOptions" [value]="o.key">{{ o.label }}</option>
+              </optgroup>
+              <optgroup label="All patients" *ngIf="allOptions.length">
+                <option *ngFor="let o of allOptions" [value]="o.key">{{ o.label }}</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="rx-name">Patient name <span class="text-danger">*</span></label>
+            <input id="rx-name" class="form-control" [ngModel]="draft().patientName" (ngModelChange)="set('patientName', $event)" autocomplete="off">
+          </div>
+          <div class="col-6 col-sm-3">
+            <label class="form-label" for="rx-age">Age</label>
+            <input id="rx-age" class="form-control" [ngModel]="draft().patientAge" (ngModelChange)="set('patientAge', $event)" inputmode="numeric">
+          </div>
+          <div class="col-6 col-sm-3">
+            <label class="form-label" for="rx-gender">Sex</label>
+            <select id="rx-gender" class="form-select" [ngModel]="draft().patientGender" (ngModelChange)="set('patientGender', $event)">
+              <option value="">—</option><option>Male</option><option>Female</option><option>Other</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Clinical -->
+        <div class="sec-title"><i class="bi bi-clipboard2-pulse"></i> Consultation</div>
+        <div class="vitals mb-2">
+          <label><span>BP</span><input class="form-control" placeholder="120/80" [ngModel]="draft().vitals.bp" (ngModelChange)="setVital('bp', $event)"></label>
+          <label><span>Pulse</span><input class="form-control" placeholder="bpm" [ngModel]="draft().vitals.pulse" (ngModelChange)="setVital('pulse', $event)"></label>
+          <label><span>Temp</span><input class="form-control" placeholder="°F" [ngModel]="draft().vitals.temp" (ngModelChange)="setVital('temp', $event)"></label>
+          <label><span>SpO₂</span><input class="form-control" placeholder="%" [ngModel]="draft().vitals.spo2" (ngModelChange)="setVital('spo2', $event)"></label>
+        </div>
+        <div class="mb-2">
+          <label class="form-label" for="rx-dx">Diagnosis</label>
+          <input id="rx-dx" class="form-control" [ngModel]="draft().diagnosis" (ngModelChange)="set('diagnosis', $event)" placeholder="e.g. Acute pharyngitis">
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="rx-notes">Clinical notes</label>
+          <textarea id="rx-notes" class="form-control" rows="2" [ngModel]="draft().clinicalNotes" (ngModelChange)="set('clinicalNotes', $event)"></textarea>
+        </div>
+
+        <!-- Medicines -->
+        <div class="sec-title"><i class="bi bi-capsule"></i> Medicines</div>
+        <datalist id="rx-catalog"><option *ngFor="let c of catalog" [value]="c.name">{{ c.genericName }} · {{ c.stockQty }} in stock</option></datalist>
+        <datalist id="rx-freq"><option *ngFor="let f of frequencies" [value]="f"></option></datalist>
+        <datalist id="rx-dur"><option *ngFor="let d of durations" [value]="d"></option></datalist>
+
+        <div class="meds">
+          <div class="med" *ngFor="let m of draft().medications; let i = index; trackBy: trackById">
+            <span class="med__n">{{ i + 1 }}</span>
+            <div class="med__grid">
+              <div class="med__name">
+                <input class="form-control" list="rx-catalog" placeholder="Medicine (catalog or custom)" [attr.aria-label]="'Medicine ' + (i + 1)"
+                       [ngModel]="m.medicineName" (ngModelChange)="setMed(i, 'medicineName', $event)">
+                <small class="hint" *ngIf="stockHint(m) as h" [ngClass]="h.cls">{{ h.text }}</small>
+              </div>
+              <input class="form-control" placeholder="Dosage (500mg)" aria-label="Dosage" [ngModel]="m.dosage" (ngModelChange)="setMed(i, 'dosage', $event)">
+              <input class="form-control" list="rx-freq" placeholder="Frequency (1-0-1)" aria-label="Frequency" [ngModel]="m.frequency" (ngModelChange)="setMed(i, 'frequency', $event)">
+              <input class="form-control" list="rx-dur" placeholder="Duration" aria-label="Duration" [ngModel]="m.duration" (ngModelChange)="setMed(i, 'duration', $event)">
+              <input class="form-control" type="number" min="1" placeholder="Qty" aria-label="Quantity" [ngModel]="m.quantity" (ngModelChange)="setMed(i, 'quantity', +$event)">
+              <input class="form-control med__wide" placeholder="Instructions (after meals…)" aria-label="Instructions" [ngModel]="m.instructions" (ngModelChange)="setMed(i, 'instructions', $event)">
+            </div>
+            <button type="button" class="med__remove" (click)="removeMed(i)" [attr.aria-label]="'Remove medicine ' + (i + 1)"><i class="bi bi-trash3"></i></button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-outline-primary btn-sm" (click)="addMed()"><i class="bi bi-plus-lg"></i> Add medicine</button>
+
+        <div class="alert alert-danger mt-3 mb-0 py-2" *ngIf="error" role="alert"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+      </div>
+
+      <div class="card-footer composer__actions">
+        <button type="button" class="btn btn-secondary" (click)="saveDraft()"><i class="bi bi-save"></i> Save draft</button>
+        <button type="button" class="btn btn-outline-primary" (click)="previewCurrent()"><i class="bi bi-eye"></i> Preview</button>
+        <button type="button" class="btn btn-primary" (click)="issue()"><i class="bi bi-send-check"></i> Issue Rx</button>
+      </div>
+    </section>
+
+    <!-- ===================== History ===================== -->
+    <aside class="card history" aria-label="Prescription history">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-clock-history text-primary"></i> History
+        <span class="badge bg-primary ms-auto">{{ store.prescriptions().length }}</span>
+      </div>
+      <div class="card-body">
+        <div class="seg mb-3" role="tablist" aria-label="Filter history">
+          <button type="button" *ngFor="let f of ['All','Draft','Issued','Dispensed']" role="tab"
+                  [class.on]="historyFilter() === f" (click)="historyFilter.set($any(f))">{{ f }}</button>
+        </div>
+
+        <sc-empty-state *ngIf="!history().length" icon="bi-capsule" title="No prescriptions here"></sc-empty-state>
+
+        <div class="hx" *ngFor="let p of history(); trackBy: trackById">
+          <div class="hx__top">
+            <strong>{{ p.patientName || 'Unnamed patient' }}</strong>
+            <span class="rx-status" [ngClass]="'is-' + p.status.toLowerCase()">{{ p.status }}</span>
+          </div>
+          <small>{{ p.status === 'Draft' ? 'Draft' : p.rxNumber }} · {{ (p.issuedAt || p.createdAt) | date: 'd MMM, h:mm a' }}</small>
+          <small class="hx__dx" *ngIf="p.diagnosis">{{ p.diagnosis }}</small>
+          <div class="hx__actions">
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="preview.set(p)"><i class="bi bi-printer"></i> View / Print</button>
+            <ng-container *ngIf="p.status === 'Draft'">
+              <button type="button" class="btn btn-sm btn-secondary" (click)="openDraft(p)">Edit</button>
+              <button type="button" class="btn btn-sm btn-link text-danger" (click)="deleteDraft(p)">Delete</button>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer clinic">
+        <ng-container *ngIf="!editingClinic">
+          <div><span class="k">Printed header</span><strong>{{ store.clinic().name }}</strong>
+            <small>{{ store.clinic().address || 'No address set' }}{{ store.clinic().phone ? ' · ' + store.clinic().phone : '' }}</small></div>
+          <button type="button" class="btn btn-sm btn-link" (click)="editingClinic = true; clinicForm = { ...store.clinic() }">Edit</button>
+        </ng-container>
+        <form *ngIf="editingClinic" class="clinic__form" (ngSubmit)="saveClinic()">
+          <input class="form-control form-control-sm" name="cn" placeholder="Clinic name" [(ngModel)]="clinicForm.name" aria-label="Clinic name">
+          <input class="form-control form-control-sm" name="ca" placeholder="Address" [(ngModel)]="clinicForm.address" aria-label="Clinic address">
+          <input class="form-control form-control-sm" name="cp" placeholder="Phone" [(ngModel)]="clinicForm.phone" aria-label="Clinic phone">
+          <div class="d-flex gap-2"><button class="btn btn-sm btn-primary" type="submit">Save</button>
+            <button class="btn btn-sm btn-secondary" type="button" (click)="editingClinic = false">Cancel</button></div>
+        </form>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ===================== Slip preview / print ===================== -->
+<div class="rx-backdrop sc-no-print" *ngIf="preview()" (click)="closePreview()"></div>
+<div class="rx-preview" *ngIf="preview() as p" role="dialog" aria-modal="true" aria-label="Prescription slip preview">
+  <div class="rx-preview__bar sc-no-print">
+    <strong>{{ p.status === 'Draft' ? 'Draft preview' : p.rxNumber }}</strong>
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="button" class="btn btn-sm btn-secondary" (click)="downloadHtml()"><i class="bi bi-download"></i> Download HTML</button>
+      <button type="button" class="btn btn-sm btn-primary" (click)="print()"><i class="bi bi-printer"></i> Print / Save PDF</button>
+      <button type="button" class="btn btn-sm btn-secondary" (click)="closePreview()" aria-label="Close preview"><i class="bi bi-x-lg"></i></button>
+    </div>
+  </div>
+  <div class="rx-preview__paper">
+    <sc-rx-slip [rx]="p" [clinic]="store.clinic()"></sc-rx-slip>
+  </div>
+</div>

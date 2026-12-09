@@ -218,3 +218,14 @@
 .bell__item.is-warning > i { color: var(--sc-warning); }
 .bell__item.is-info > i { color: var(--sc-navy); }
 .icon-btn { display: grid; }
+
+/* Clinical Ops counters */
+.ops-chips { gap: .35rem; align-items: center; }
+.ops-chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .76rem; color: var(--sc-ink-2); background: #fff; border: 1px solid var(--sc-line); border-radius: 12px; padding: .4rem .6rem; text-decoration: none; transition: transform .2s var(--sc-ease), border-color .2s; }
+.ops-chip:hover { transform: translateY(-1px); border-color: var(--sc-primary); color: var(--sc-ink); }
+.ops-chip i { color: var(--sc-primary); }
+.ops-chip b { color: var(--sc-ink); }
+.ops-chip span { color: var(--sc-muted); font-weight: 600; }
+.ops-chip.hot { border-color: #fecaca; background: #fef2f2; }
+.ops-chip.hot i, .ops-chip.hot b { color: #dc2626; }
+.ops-chip.warn i { color: #d97706; }

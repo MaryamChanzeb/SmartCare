@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener } from '@angular/core';
+import { Component, ElementRef, HostListener, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs/operators';
@@ -12,6 +12,7 @@ import {
 } from '@angular/forms';
 
 import { AuthService } from '../../core/services/auth.service';
+import { ClinicalOpsStore } from '../../core/services/clinical-ops.store';
 import { ChangePasswordModel } from '../../core/models/change-password.model';
 
 @Component({
@@ -21,6 +22,10 @@ import { ChangePasswordModel } from '../../core/models/change-password.model';
   styleUrl: './navbar.css'
 })
 export class Navbar {
+
+  // Live Rx / ER / Pharmacy counters (browser-local store).
+  readonly ops = inject(ClinicalOpsStore);
+  readonly showOps = ['Admin', 'SuperAdmin', 'Doctor', 'Receptionist'].includes(localStorage.getItem('role') || '');
 
   fullName = localStorage.getItem('fullName') || 'User';
 

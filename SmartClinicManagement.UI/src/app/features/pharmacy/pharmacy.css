@@ -1,0 +1,60 @@
+.local-chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .75rem; font-weight: 600; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 999px; padding: .35rem .75rem; }
+
+.seg { display: inline-flex; gap: .25rem; background: #fff; border: 1px solid var(--sc-line); border-radius: 999px; padding: .25rem; }
+.seg button { border: 0; background: transparent; border-radius: 999px; padding: .45rem 1rem; font-weight: 600; font-size: .85rem; color: var(--sc-ink-2); transition: all .2s var(--sc-ease); }
+.seg button b { margin-left: .3rem; font-size: .75rem; color: var(--sc-muted); }
+.seg button.on { background: var(--sc-primary); color: #fff; }
+.seg button.on b { color: rgba(255, 255, 255, .85); }
+
+.ph-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr); gap: 1.25rem; align-items: start; }
+
+/* Orders */
+.order { padding: 1rem 1.1rem; margin-bottom: 1rem; border-left: 4px solid #22c55e; animation: sc-pop .3s var(--sc-ease); }
+.order.attention { border-left-color: #f59e0b; }
+.order__head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; margin-bottom: .6rem; }
+.order__head strong { display: block; color: var(--sc-ink); }
+.order__head small { color: var(--sc-muted); font-size: .78rem; }
+.sync { font-size: .74rem; font-weight: 700; border-radius: 999px; padding: .25rem .65rem; background: #fef3c7; color: #b45309; white-space: nowrap; }
+.sync.ready { background: #dcfce7; color: #15803d; }
+.items th { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--sc-muted); }
+.items tr.short td { background: #fef2f2; }
+.st { font-size: .72rem; font-weight: 700; border-radius: 999px; padding: .15rem .55rem; white-space: nowrap; }
+.st-ok { background: #dcfce7; color: #15803d; }
+.st-warn { background: #fef3c7; color: #b45309; }
+.st-bad { background: #fee2e2; color: #b91c1c; }
+.order__foot { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-top: .85rem; flex-wrap: wrap; }
+.total { color: var(--sc-muted); }
+.total strong { color: var(--sc-ink); font-size: 1.1rem; margin-left: .35rem; }
+.partial { margin-top: .85rem; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: .8rem 1rem; color: #92400e; font-size: .88rem; }
+.partial ul { padding-left: 1.1rem; }
+
+.done { display: flex; gap: .75rem; padding: .55rem 0; border-bottom: 1px dashed var(--sc-line); }
+.done:last-child { border-bottom: 0; }
+.done strong { display: block; font-size: .88rem; color: var(--sc-ink); }
+.done small { display: block; color: var(--sc-muted); font-size: .74rem; }
+.amt { font-weight: 700; color: var(--sc-ink); font-size: .88rem; }
+.pay { border: 0; border-radius: 999px; padding: .12rem .55rem; font-size: .7rem; font-weight: 700; background: #fef3c7; color: #b45309; margin-top: .2rem; }
+.pay.paid { background: #dcfce7; color: #15803d; }
+.min-w-0 { min-width: 0; }
+
+/* Inventory */
+.inv-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.inv-tools .search { max-width: 320px; flex: 1 1 220px; }
+.inv-tools .cat { width: auto; }
+.pills { display: flex; gap: .3rem; flex-wrap: wrap; margin-left: auto; }
+.pills button { border: 1px solid var(--sc-line); background: #fff; border-radius: 999px; padding: .28rem .7rem; font-size: .76rem; font-weight: 600; color: var(--sc-ink-2); }
+.pills button.on { background: var(--sc-primary); border-color: transparent; color: #fff; }
+.badge-x { display: inline-block; font-size: .68rem; font-weight: 700; border-radius: 999px; padding: .1rem .5rem; margin-left: .3rem; }
+.badge-x.warn { background: #fef3c7; color: #b45309; }
+.badge-x.bad { background: #fee2e2; color: #b91c1c; }
+.restock { display: flex; gap: .3rem; align-items: center; }
+.restock input { width: 72px; }
+
+@media (max-width: 1199.98px) { .ph-grid { grid-template-columns: 1fr; } }
+@media (max-width: 575.98px) {
+  .seg { display: flex; }
+  .seg button { flex: 1; padding: .45rem .5rem; }
+  .pills { margin-left: 0; }
+  .order__foot .btn { flex: 1 1 100%; }
+  .restock { flex-wrap: wrap; justify-content: flex-end; }
+}

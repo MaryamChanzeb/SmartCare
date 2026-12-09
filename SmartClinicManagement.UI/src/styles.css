@@ -785,3 +785,20 @@ h1, h2, h3, h4, h5, h6 {
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }
+
+/* ---------- Prescription slip printing (A4) ----------
+   The Rx page marks everything except the slip as .sc-no-print, and the
+   layout chrome is already hidden for print above. Here the preview modal
+   becomes a plain page so only the slip prints. */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  .rx-slip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rx-preview {
+    position: static !important; transform: none !important; inset: auto !important;
+    width: auto !important; max-height: none !important; overflow: visible !important;
+    box-shadow: none !important; border-radius: 0 !important; background: #fff !important; animation: none !important;
+  }
+  .rx-preview__paper { padding: 0 !important; overflow: visible !important; }
+  .rx-preview .rx-slip { box-shadow: none !important; padding: 0 !important; max-width: none !important; border-radius: 0 !important; }
+  body.sc-printing-rx .route-host > *:not(app-rx) { display: none !important; }
+}

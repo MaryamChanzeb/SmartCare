@@ -1,0 +1,149 @@
+<sc-page-header title="Emergency (ER)" icon="bi-heart-pulse-fill" subtitle="Triage queue and bay management — critical cases first.">
+  <span class="local-chip" title="Rx, ER and Pharmacy records are kept in this browser, not in the SmartCare database."><i class="bi bi-hdd"></i> Saved in this browser</span>
+  <button type="button" class="btn btn-secondary" (click)="resetSample()"><i class="bi bi-arrow-counterclockwise"></i> Reset sample data</button>
+  <button type="button" class="btn btn-danger intake-btn" (click)="openIntake()"><i class="bi bi-plus-lg"></i> New ER Intake</button>
+</sc-page-header>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4 sc-stagger">
+  <div class="col-6 col-xl-3"><sc-stat-card label="Active cases" [value]="store.activeErCases().length" icon="bi-activity" tone="teal"></sc-stat-card></div>
+  <div class="col-6 col-xl-3"><sc-stat-card label="Critical (Red)" [value]="tierCount().Red" icon="bi-exclamation-octagon" tone="rose"></sc-stat-card></div>
+  <div class="col-6 col-xl-3"><sc-stat-card label="Waiting" [value]="waitingCount()" icon="bi-hourglass-split" tone="amber"></sc-stat-card></div>
+  <div class="col-6 col-xl-3"><sc-stat-card label="Bays free" [value]="store.availableBays().length" [hint]="'of ' + store.bays().length" icon="bi-hospital" tone="sky"></sc-stat-card></div>
+</div>
+
+<!-- Bays -->
+<section class="bays mb-4" aria-label="Emergency bays">
+  <article class="bay" *ngFor="let b of store.bays(); trackBy: trackById" [class.busy]="b.status === 'Occupied'"
+           [ngClass]="b.status === 'Occupied' ? 'tri-' + (caseFor(b.currentCaseId)?.triageLevel || '').toLowerCase() : ''">
+    <div class="bay__head">
+      <strong>{{ b.label }}</strong>
+      <span class="bay__state">{{ b.status }}</span>
+    </div>
+    <ng-container *ngIf="caseFor(b.currentCaseId) as c; else free">
+      <div class="bay__patient">{{ c.patientName }}</div>
+      <div class="bay__meta"><span class="tri" [ngClass]="'tri-' + c.triageLevel.toLowerCase()">{{ c.triageLevel }}</span> {{ c.erNumber }} · {{ waited(c) }}</div>
+    </ng-container>
+    <ng-template #free><div class="bay__free"><i class="bi bi-check2-circle"></i> Ready for next patient</div></ng-template>
+  </article>
+</section>
+
+<div class="er-grid">
+  <!-- Queue -->
+  <section class="card" aria-label="Triage queue">
+    <div class="card-header d-flex align-items-center flex-wrap gap-2">
+      <span><i class="bi bi-list-ol text-primary me-1"></i> Triage queue</span>
+      <div class="pills ms-auto" role="tablist" aria-label="Filter by triage">
+        <button type="button" *ngFor="let f of filters" role="tab" [attr.aria-selected]="filter() === f.key"
+                [class.on]="filter() === f.key" [ngClass]="'p-' + f.key.toLowerCase()" (click)="filter.set(f.key)">
+          {{ f.label }} <b>{{ tierCount()[f.key] }}</b>
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <sc-empty-state *ngIf="!queue().length" icon="bi-heart-pulse" title="No active cases"
+        message="New ER intakes appear here, sorted by triage priority."></sc-empty-state>
+
+      <article class="case" *ngFor="let c of queue(); trackBy: trackById" [ngClass]="'tri-' + c.triageLevel.toLowerCase()">
+        <div class="case__top">
+          <span class="tri" [ngClass]="'tri-' + c.triageLevel.toLowerCase()">{{ c.triageLevel }}</span>
+          <strong class="case__name">{{ c.patientName }}</strong>
+          <small>{{ c.erNumber }}<ng-container *ngIf="c.age"> · {{ c.age }} y</ng-container><ng-container *ngIf="c.gender"> · {{ c.gender }}</ng-container></small>
+          <span class="case__status" [class.treat]="c.status === 'In Treatment'">{{ c.status }}<ng-container *ngIf="c.bayId"> · {{ bayLabel(c.bayId) }}</ng-container></span>
+        </div>
+        <p class="case__complaint">{{ c.chiefComplaint }}</p>
+        <div class="case__vitals">
+          <span *ngIf="c.vitals.bp">BP <b>{{ c.vitals.bp }}</b></span>
+          <span *ngIf="c.vitals.hr">HR <b>{{ c.vitals.hr }}</b></span>
+          <span *ngIf="c.vitals.spo2" [class.alert-v]="+c.vitals.spo2 < 94">SpO₂ <b>{{ c.vitals.spo2 }}%</b></span>
+          <span *ngIf="c.vitals.temp">Temp <b>{{ c.vitals.temp }}</b></span>
+          <span><i class="bi bi-clock"></i> {{ waited(c) }}</span>
+          <span *ngIf="c.assignedDoctor"><i class="bi bi-person-badge"></i> {{ c.assignedDoctor }}</span>
+        </div>
+        <div class="case__actions">
+          <select class="form-select form-select-sm" [attr.aria-label]="'Assign bay for ' + c.patientName"
+                  [ngModel]="''" (ngModelChange)="assign(c, $event)" [disabled]="!store.availableBays().length">
+            <option value="">{{ store.availableBays().length ? (c.bayId ? 'Move to bay…' : 'Assign bay…') : 'No bay free' }}</option>
+            <option *ngFor="let b of store.availableBays()" [value]="b.id">{{ b.label }}</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-primary" *ngIf="c.status === 'Waiting'" (click)="start(c)"><i class="bi bi-play-fill"></i> Start treatment</button>
+          <button type="button" class="btn btn-sm btn-outline-primary" *ngIf="canPrescribe" (click)="createRx(c)"><i class="bi bi-capsule"></i> Create Rx</button>
+          <button type="button" class="btn btn-sm btn-success" (click)="close(c, 'Stabilized / Admitted')">Stabilize / Admit</button>
+          <button type="button" class="btn btn-sm btn-secondary" (click)="close(c, 'Discharged')">Discharge</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- Side: closed + activity -->
+  <aside class="d-flex flex-column gap-3">
+    <section class="card">
+      <div class="card-header"><i class="bi bi-check2-all text-primary me-1"></i> Recently closed</div>
+      <div class="card-body">
+        <p class="text-muted small mb-0" *ngIf="!store.closedErCases().length">No closed cases yet.</p>
+        <div class="closed" *ngFor="let c of store.closedErCases() | slice:0:6; trackBy: trackById">
+          <span class="tri" [ngClass]="'tri-' + c.triageLevel.toLowerCase()">{{ c.triageLevel }}</span>
+          <div><strong>{{ c.patientName }}</strong><small>{{ c.status }} · {{ c.closedAt | date: 'h:mm a' }}</small></div>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-header"><i class="bi bi-journal-text text-primary me-1"></i> ER log</div>
+      <div class="card-body">
+        <p class="text-muted small mb-0" *ngIf="!erActivity().length">No activity yet.</p>
+        <div class="log" *ngFor="let a of erActivity(); trackBy: trackById">
+          <small>{{ a.at | date: 'h:mm a' }}</small><span>{{ a.message }}</span>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<!-- ===================== Intake drawer ===================== -->
+<div class="drawer-backdrop" *ngIf="intakeOpen" (click)="closeIntake()"></div>
+<aside class="drawer" *ngIf="intakeOpen" role="dialog" aria-modal="true" aria-label="New ER intake">
+  <header class="drawer__head">
+    <div><h3>New ER Intake</h3><small>Only the starred fields are required.</small></div>
+    <button type="button" class="btn-close" (click)="closeIntake()" aria-label="Close"></button>
+  </header>
+  <form class="drawer__body" (ngSubmit)="submitIntake()" id="intake-form">
+    <label class="form-label" for="er-name">Patient name <span class="text-danger">*</span></label>
+    <input id="er-name" name="n" class="form-control mb-3" [(ngModel)]="intake.patientName" autocomplete="off" autofocus>
+
+    <span class="form-label d-block">Triage level <span class="text-danger">*</span></span>
+    <div class="triage-pick mb-3" role="radiogroup" aria-label="Triage level">
+      <button type="button" role="radio" *ngFor="let t of ['Red','Yellow','Green']" [attr.aria-checked]="intake.triageLevel === t"
+              [class.on]="intake.triageLevel === t" [ngClass]="'t-' + t.toLowerCase()" (click)="intake.triageLevel = $any(t)">
+        {{ t === 'Red' ? 'Red · Critical' : t === 'Yellow' ? 'Yellow · Urgent' : 'Green · Standard' }}
+      </button>
+    </div>
+
+    <label class="form-label" for="er-cc">Chief complaint <span class="text-danger">*</span></label>
+    <input id="er-cc" name="cc" class="form-control mb-3" [(ngModel)]="intake.chiefComplaint" placeholder="e.g. Chest pain, 30 min">
+
+    <div class="row g-2 mb-3">
+      <div class="col-4"><label class="form-label" for="er-age">Age</label><input id="er-age" name="age" class="form-control" [(ngModel)]="intake.age" inputmode="numeric"></div>
+      <div class="col-8"><label class="form-label" for="er-sex">Sex</label>
+        <select id="er-sex" name="sex" class="form-select" [(ngModel)]="intake.gender"><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+      <div class="col-12"><label class="form-label" for="er-phone">Phone</label><input id="er-phone" name="ph" class="form-control" [(ngModel)]="intake.phone" inputmode="tel"></div>
+    </div>
+
+    <span class="form-label d-block">Vitals (optional)</span>
+    <div class="vit mb-3">
+      <input name="bp" class="form-control" placeholder="BP" aria-label="Blood pressure" [(ngModel)]="intake.bp">
+      <input name="hr" class="form-control" placeholder="HR" aria-label="Heart rate" [(ngModel)]="intake.hr" inputmode="numeric">
+      <input name="sp" class="form-control" placeholder="SpO₂" aria-label="SpO2" [(ngModel)]="intake.spo2" inputmode="numeric">
+      <input name="tp" class="form-control" placeholder="Temp" aria-label="Temperature" [(ngModel)]="intake.temp">
+    </div>
+
+    <label class="form-label" for="er-doc">Assigned doctor</label>
+    <input id="er-doc" name="doc" class="form-control" list="er-doctors" [(ngModel)]="intake.assignedDoctor" placeholder="Choose or type">
+    <datalist id="er-doctors"><option *ngFor="let d of doctors" [value]="d"></option></datalist>
+
+    <div class="alert alert-danger mt-3 mb-0 py-2" *ngIf="intakeError" role="alert">{{ intakeError }}</div>
+  </form>
+  <footer class="drawer__foot">
+    <button type="button" class="btn btn-secondary" (click)="closeIntake()">Cancel</button>
+    <button type="submit" form="intake-form" class="btn btn-danger"><i class="bi bi-plus-lg"></i> Add to queue</button>
+  </footer>
+</aside>

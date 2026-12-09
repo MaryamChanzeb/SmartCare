@@ -65,6 +65,10 @@ import {
   VisitMix
 } from './shared/ui/emerald-components';
 import { ResponsiveTableDirective } from './shared/ui/responsive-table.directive';
+import { RxSlip } from './shared/ui/rx-slip';
+import { RxWorkspace } from './features/rx/rx';
+import { ErBoard } from './features/er/er';
+import { PharmacyWorkspace } from './features/pharmacy/pharmacy';
 
 @NgModule({
 
@@ -111,6 +115,11 @@ import { ResponsiveTableDirective } from './shared/ui/responsive-table.directive
     Consultation,
     MyHealth,
     Reports,
+    // Clinical Ops (Rx / ER / Pharmacy)
+    RxWorkspace,
+    ErBoard,
+    PharmacyWorkspace,
+    RxSlip,
     // Shared UI
     PageHeader,
     StatCard,

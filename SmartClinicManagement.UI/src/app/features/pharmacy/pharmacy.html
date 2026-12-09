@@ -1,0 +1,143 @@
+<sc-page-header title="Pharmacy" icon="bi-capsule-pill" subtitle="Issued prescriptions arrive here automatically, checked against live stock.">
+  <span class="local-chip" title="Rx, ER and Pharmacy records are kept in this browser, not in the SmartCare database."><i class="bi bi-hdd"></i> Saved in this browser</span>
+  <button type="button" class="btn btn-secondary" (click)="resetSample()"><i class="bi bi-arrow-counterclockwise"></i> Reset sample data</button>
+</sc-page-header>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4 sc-stagger">
+  <div class="col-6 col-xl-3"><sc-stat-card label="Pending Rx orders" [value]="store.pendingOrders().length" icon="bi-receipt" tone="teal" [clickable]="true" (click)="tab.set('orders')"></sc-stat-card></div>
+  <div class="col-6 col-xl-3"><sc-stat-card label="Low stock" [value]="store.lowStockItems().length" icon="bi-box-seam" tone="amber" [clickable]="true" (click)="tab.set('inventory'); stockFilter.set('Low')"></sc-stat-card></div>
+  <div class="col-6 col-xl-3"><sc-stat-card label="Expiring ≤ 30 days" [value]="store.expiringItems().length" icon="bi-calendar-x" tone="rose" [clickable]="true" (click)="tab.set('inventory'); stockFilter.set('Expiring')"></sc-stat-card></div>
+  <div class="col-6 col-xl-3"><sc-stat-card label="Today's revenue" [value]="store.todayRevenue()" prefix="Rs. " icon="bi-cash-coin" tone="emerald"></sc-stat-card></div>
+</div>
+
+<div class="seg mb-3" role="tablist" aria-label="Pharmacy sections">
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'orders'" [class.on]="tab() === 'orders'" (click)="tab.set('orders')">
+    <i class="bi bi-receipt"></i> Incoming orders <b>{{ store.pendingOrders().length }}</b></button>
+  <button type="button" role="tab" [attr.aria-selected]="tab() === 'inventory'" [class.on]="tab() === 'inventory'" (click)="tab.set('inventory')">
+    <i class="bi bi-boxes"></i> Inventory <b>{{ store.inventory().length }}</b></button>
+</div>
+
+<!-- ===================== Orders ===================== -->
+<div class="ph-grid" *ngIf="tab() === 'orders'">
+  <section aria-label="Incoming prescription orders">
+    <div class="card" *ngIf="!store.pendingOrders().length">
+      <sc-empty-state icon="bi-receipt" title="No pending orders"
+        message="When a doctor issues a prescription it appears here, ready to dispense."></sc-empty-state>
+    </div>
+
+    <article class="order card" *ngFor="let o of store.pendingOrders(); trackBy: trackById" [class.attention]="!canDispenseFully(o)">
+      <header class="order__head">
+        <div>
+          <strong>{{ o.patientName }}</strong>
+          <small>{{ o.rxNumber }} · {{ o.doctorName || 'Doctor' }} · {{ o.createdAt | date: 'd MMM, h:mm a' }}</small>
+        </div>
+        <span class="sync" [class.ready]="o.dispenseStatus === 'Ready'">
+          <i class="bi" [ngClass]="o.dispenseStatus === 'Ready' ? 'bi-check-circle-fill' : 'bi-arrow-repeat'"></i> {{ o.dispenseStatus }}
+        </span>
+      </header>
+
+      <table class="table table-sm align-middle mb-0 items">
+        <thead><tr><th>Medicine</th><th class="text-end">Qty</th><th class="text-end">In stock</th><th>Status</th><th class="text-end">Amount</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let i of o.items; trackBy: trackByName" [class.short]="itemTone(i.status) === 'bad'">
+            <td data-label="Medicine">{{ i.medicineName }}</td>
+            <td data-label="Qty" class="text-end">{{ i.requestedQty }}</td>
+            <td data-label="In stock" class="text-end">{{ i.medicineId ? i.availableQty : '—' }}</td>
+            <td data-label="Status"><span class="st" [ngClass]="'st-' + itemTone(i.status)">{{ i.status }}</span></td>
+            <td data-label="Amount" class="text-end">{{ i.requestedQty * i.unitPrice | money }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Shortfall confirmation -->
+      <div class="partial" *ngIf="blocked()?.orderId === o.id" role="alert">
+        <p class="mb-2"><i class="bi bi-exclamation-triangle-fill"></i> <strong>Not enough stock to dispense in full:</strong></p>
+        <ul class="mb-2">
+          <li *ngFor="let s of blocked()!.shortfalls">{{ s.medicineName }} — needs {{ s.requested }}, have {{ s.available }}</li>
+        </ul>
+        <p class="small mb-2">Restock in the Inventory tab, or dispense what is available now. Stock never goes below zero.</p>
+        <div class="d-flex gap-2 flex-wrap">
+          <button type="button" class="btn btn-sm btn-warning" (click)="dispense(o, true)">Confirm partial dispense</button>
+          <button type="button" class="btn btn-sm btn-secondary" (click)="cancelPartial()">Cancel</button>
+        </div>
+      </div>
+
+      <footer class="order__foot">
+        <div class="total">Total <strong>{{ o.totalAmount | money }}</strong></div>
+        <button type="button" class="btn btn-primary" (click)="dispense(o)">
+          <i class="bi bi-bag-check"></i> Dispense &amp; Complete</button>
+      </footer>
+    </article>
+  </section>
+
+  <aside class="card">
+    <div class="card-header"><i class="bi bi-clock-history text-primary me-1"></i> Recently dispensed</div>
+    <div class="card-body">
+      <p class="text-muted small mb-0" *ngIf="!dispensed().length">Nothing dispensed yet.</p>
+      <div class="done" *ngFor="let o of dispensed(); trackBy: trackById">
+        <div class="flex-grow-1 min-w-0">
+          <strong>{{ o.patientName }}</strong>
+          <small>{{ o.rxNumber }} · {{ o.dispensedAt | date: 'd MMM, h:mm a' }}</small>
+          <small class="text-warning-emphasis" *ngIf="o.dispensedAmount !== undefined && o.dispensedAmount < o.totalAmount">Partial dispense</small>
+        </div>
+        <div class="text-end">
+          <div class="amt">{{ (o.dispensedAmount ?? o.totalAmount) | money }}</div>
+          <button type="button" class="pay" [class.paid]="o.paymentStatus === 'Paid'" (click)="togglePayment(o)"
+                  [attr.aria-label]="'Payment ' + o.paymentStatus + ' — click to toggle'">{{ o.paymentStatus }}</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ===================== Inventory ===================== -->
+<section class="card" *ngIf="tab() === 'inventory'" aria-label="Inventory">
+  <div class="card-header inv-tools">
+    <div class="input-group input-group-sm search">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input class="form-control" placeholder="Search name, generic, SKU, batch" aria-label="Search inventory"
+             [ngModel]="search()" (ngModelChange)="search.set($event)">
+    </div>
+    <select class="form-select form-select-sm cat" aria-label="Category" [ngModel]="category()" (ngModelChange)="category.set($event)">
+      <option *ngFor="let c of categories()" [value]="c">{{ c === 'All' ? 'All categories' : c }}</option>
+    </select>
+    <div class="pills" role="group" aria-label="Stock filter">
+      <button type="button" [class.on]="stockFilter() === 'All'" (click)="stockFilter.set('All')">All</button>
+      <button type="button" [class.on]="stockFilter() === 'Low'" (click)="stockFilter.set('Low')">Low stock</button>
+      <button type="button" [class.on]="stockFilter() === 'Expiring'" (click)="stockFilter.set('Expiring')">Near expiry</button>
+    </div>
+  </div>
+  <div class="card-body p-0">
+    <sc-empty-state *ngIf="!items().length" icon="bi-search" title="No medicines match" message="Try a different search or filter."></sc-empty-state>
+    <table class="table align-middle mb-0 inv" *ngIf="items().length">
+      <thead><tr><th>Medicine</th><th>Category</th><th>Batch · Expiry</th><th class="text-end">Stock</th><th class="text-end">Price</th><th>Restock</th></tr></thead>
+      <tbody>
+        <tr *ngFor="let m of items(); trackBy: trackById">
+          <td data-label="Medicine"><strong>{{ m.name }}</strong><small class="d-block text-muted">{{ m.genericName }} · {{ m.sku }}</small></td>
+          <td data-label="Category">{{ m.category }}</td>
+          <td data-label="Batch · Expiry">
+            {{ m.batchNo }} · {{ m.expiryDate | date: 'd MMM y' }}
+            <span class="badge-x bad" *ngIf="isExpired(m)">Expired</span>
+            <span class="badge-x warn" *ngIf="isExpiring(m)">Near expiry</span>
+          </td>
+          <td data-label="Stock" class="text-end">
+            <strong [class.text-danger]="isLow(m)">{{ m.stockQty }}</strong>
+            <small class="d-block text-muted">reorder ≤ {{ m.reorderLevel }}</small>
+            <span class="badge-x warn" *ngIf="isLow(m)">Low stock</span>
+          </td>
+          <td data-label="Price" class="text-end">{{ m.unitPrice | money }}</td>
+          <td data-label="Restock">
+            <div class="restock">
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="restock(m, 10)" [attr.aria-label]="'Add 10 ' + m.name">+10</button>
+              <button type="button" class="btn btn-sm btn-outline-primary" (click)="restock(m, 50)" [attr.aria-label]="'Add 50 ' + m.name">+50</button>
+              <input type="number" min="1" class="form-control form-control-sm" placeholder="Qty" [attr.aria-label]="'Custom restock for ' + m.name"
+                     [(ngModel)]="custom[m.id]" (keyup.enter)="restock(m, custom[m.id])">
+              <button type="button" class="btn btn-sm btn-primary" [disabled]="!custom[m.id]" (click)="restock(m, custom[m.id])">Add</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

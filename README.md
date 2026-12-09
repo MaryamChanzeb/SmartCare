@@ -8,9 +8,9 @@ Each clinic role works through its own dashboard:
 
 | Role | What they do |
 |---|---|
-| Admin | Users, roles, departments, doctors, clinic-wide reports |
-| Receptionist | Patient registration, slot booking, check-in desk, bills & payments |
-| Doctor | Live patient queue, consultation with full visit history, prescriptions |
+| Admin | Users, roles, departments, doctors, clinic-wide reports, all Clinical Ops modules |
+| Receptionist | Patient registration, slot booking, check-in desk, bills & payments, ER intake, pharmacy |
+| Doctor | Live patient queue, consultation with full visit history, digital Rx, ER cases, pharmacy |
 | Patient | Book appointments, view health record, print prescriptions, view bills |
 
 
@@ -27,6 +27,28 @@ Each clinic role works through its own dashboard:
 - **Appointments:** Booked → Confirmed → Checked-In → Completed, or → Cancelled. Overlapping bookings for a doctor or patient are rejected.
 - **Bills:** Generated → Pending → Paid, or → Partially Paid → Paid. Overpayment is rejected.
 - **Visit:** completing a consultation creates the medical record, prescriptions and the bill in one transaction.
+
+## Clinical Ops modules
+
+Three connected modules: **Prescription (Rx)**, **Emergency (ER)** and **Pharmacy**.
+
+> **Storage note:** these three modules keep their data in the browser (localStorage key `sc.clinicalOps.v1`), **not** in the MySQL database. Each page shows a "Saved in this browser" label, and "Reset sample data" restores the demo records.
+
+| Module | Route | Roles | Highlights |
+|---|---|---|---|
+| Prescription (Rx) | `/rx` | Admin, Doctor | Patient from today's appointments, the patient list or manual entry; diagnosis, vitals, medicines from the catalog with live stock hints; drafts; printable A4 slip (Print / Save as PDF) and HTML download |
+| Emergency (ER) | `/er` | Admin, Doctor, Receptionist | Quick intake drawer; Red / Yellow / Green triage queue with filters; ER-Bay 01–04 occupancy; discharge or admit frees the bay; "Create Rx" from a case |
+| Pharmacy | `/pharmacy` | Admin, Doctor, Receptionist | Incoming Rx orders checked against live stock; Dispense & Complete; confirmed partial dispense (stock never goes negative); inventory search, category filter, restock, Low Stock and Near-Expiry badges; KPIs including today's revenue |
+
+**End-to-end flow:**
+
+1. **ER intake:** a case is added with a triage level and sorted Red → Yellow → Green, then by arrival time.
+2. **Bay:** starting treatment occupies a free bay; stabilizing, admitting or discharging frees it and logs the event.
+3. **Create Rx:** opens `/rx?erCase=<id>` with the patient's details and vitals pre-filled.
+4. **Issue Rx:** generates an `RX-YYYYMMDD-####` number, sets the status to Issued and automatically creates a pharmacy order.
+5. **Pharmacy:** each order line is checked against stock, and restocking re-checks every open order.
+6. **Dispense & Complete:** deducts stock, marks the order Dispensed and Paid, and marks the prescription Dispensed.
+7. **Live counters:** the top bar shows active ER cases, pending Rx orders and low-stock items.
 
 ---
 

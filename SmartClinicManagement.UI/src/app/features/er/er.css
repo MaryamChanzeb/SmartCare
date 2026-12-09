@@ -1,0 +1,86 @@
+.local-chip { display: inline-flex; align-items: center; gap: .4rem; font-size: .75rem; font-weight: 600; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 999px; padding: .35rem .75rem; }
+
+/* Triage colours: badge + left accent */
+.tri { display: inline-flex; align-items: center; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; border-radius: 999px; padding: .18rem .55rem; }
+.tri.tri-red { background: #fee2e2; color: #b91c1c; }
+.tri.tri-yellow { background: #fef3c7; color: #b45309; }
+.tri.tri-green { background: #dcfce7; color: #15803d; }
+
+/* Bays */
+.bays { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.bay { background: #fff; border: 1px solid var(--sc-line); border-radius: 18px; padding: 1rem; border-top: 4px solid #22c55e; transition: transform .25s var(--sc-ease), box-shadow .25s; animation: sc-pop .3s var(--sc-ease); }
+.bay:hover { transform: translateY(-3px); box-shadow: var(--sc-shadow); }
+.bay.busy { border-top-color: #94a3b8; }
+.bay.busy.tri-red { border-top-color: #dc2626; background: linear-gradient(180deg, #fff5f5, #fff 45%); }
+.bay.busy.tri-yellow { border-top-color: #f59e0b; }
+.bay.busy.tri-green { border-top-color: #16a34a; }
+.bay__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+.bay__head strong { color: var(--sc-ink); }
+.bay__state { font-size: .7rem; font-weight: 700; border-radius: 999px; padding: .15rem .55rem; background: #dcfce7; color: #15803d; }
+.busy .bay__state { background: #f1f5f9; color: #475569; }
+.bay__patient { font-weight: 700; color: var(--sc-ink); }
+.bay__meta { font-size: .78rem; color: var(--sc-muted); display: flex; align-items: center; gap: .4rem; margin-top: .25rem; }
+.bay__free { font-size: .82rem; color: #15803d; font-weight: 600; }
+
+.er-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr); gap: 1.25rem; align-items: start; }
+
+/* Filter pills */
+.pills { display: flex; flex-wrap: wrap; gap: .35rem; }
+.pills button { border: 1px solid var(--sc-line); background: #fff; border-radius: 999px; padding: .3rem .7rem; font-size: .76rem; font-weight: 600; color: var(--sc-ink-2); transition: all .2s var(--sc-ease); }
+.pills button b { margin-left: .25rem; color: var(--sc-muted); }
+.pills button:hover { transform: translateY(-1px); }
+.pills button.on { color: #fff; border-color: transparent; }
+.pills button.on b { color: rgba(255, 255, 255, .85); }
+.pills .p-all.on { background: var(--sc-primary); }
+.pills .p-red.on { background: #dc2626; }
+.pills .p-yellow.on { background: #d97706; }
+.pills .p-green.on { background: #16a34a; }
+
+/* Case cards */
+.case { border: 1px solid var(--sc-line); border-left: 5px solid #94a3b8; border-radius: 14px; padding: .85rem 1rem; margin-bottom: .75rem; background: #fff; animation: sc-pop .3s var(--sc-ease); transition: box-shadow .2s, transform .2s var(--sc-ease); }
+.case:hover { box-shadow: var(--sc-shadow); transform: translateY(-2px); }
+.case.tri-red { border-left-color: #dc2626; background: linear-gradient(90deg, #fff7f7, #fff 30%); }
+.case.tri-yellow { border-left-color: #f59e0b; }
+.case.tri-green { border-left-color: #16a34a; }
+.case__top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.case__name { color: var(--sc-ink); font-size: .98rem; }
+.case__top small { color: var(--sc-muted); font-size: .78rem; }
+.case__status { margin-left: auto; font-size: .74rem; font-weight: 700; color: var(--sc-muted); background: var(--sc-line-soft); border-radius: 999px; padding: .2rem .6rem; }
+.case__status.treat { color: #0369a1; background: #e0f2fe; }
+.case__complaint { margin: .45rem 0 .4rem; color: var(--sc-ink-2); font-weight: 500; }
+.case__vitals { display: flex; flex-wrap: wrap; gap: .35rem .9rem; font-size: .78rem; color: var(--sc-muted); }
+.case__vitals b { color: var(--sc-ink); }
+.case__vitals .alert-v b { color: #dc2626; }
+.case__actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; align-items: center; }
+.case__actions .form-select { width: auto; min-width: 150px; }
+
+.closed { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem 0; border-bottom: 1px dashed var(--sc-line); }
+.closed:last-child { border-bottom: 0; }
+.closed strong { display: block; font-size: .86rem; color: var(--sc-ink); }
+.closed small { color: var(--sc-muted); font-size: .74rem; }
+
+.log { display: flex; gap: .6rem; padding: .4rem 0; font-size: .8rem; border-bottom: 1px dashed var(--sc-line-soft); }
+.log:last-child { border-bottom: 0; }
+.log small { color: var(--sc-faint); white-space: nowrap; }
+
+/* Intake drawer */
+.intake-btn { box-shadow: 0 8px 18px -10px rgba(220, 38, 38, .8); }
+.triage-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.triage-pick button { border: 2px solid var(--sc-line); background: #fff; border-radius: 12px; padding: .55rem .3rem; font-size: .78rem; font-weight: 700; color: var(--sc-ink-2); transition: all .2s var(--sc-ease); }
+.triage-pick .t-red.on { border-color: #dc2626; background: #fee2e2; color: #b91c1c; }
+.triage-pick .t-yellow.on { border-color: #f59e0b; background: #fef3c7; color: #b45309; }
+.triage-pick .t-green.on { border-color: #16a34a; background: #dcfce7; color: #15803d; }
+.vit { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+
+@media (max-width: 1199.98px) {
+  .er-grid { grid-template-columns: 1fr; }
+  .bays { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 575.98px) {
+  .bays { grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .vit { grid-template-columns: 1fr 1fr; }
+  .case__status { margin-left: 0; }
+  .case__actions .form-select { flex: 1 1 100%; }
+  .case__actions .btn { flex: 1 1 auto; }
+}
